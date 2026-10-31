@@ -24,6 +24,7 @@
 | [**webeye-kb-organizer** (WebEye 知识库文档整理器)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/webeye-kb-organizer) | ✅ 生产可用 | 低 | 高 | 自动将零散文档/飞书链接/纪要整理为标准格式，并一键归类入库到部门飞书「WebEye 云服务知识库」对应目录。 |
 | [**change-watch** (变更雷达)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/change-watch) | ✅ 生产可用 | 中 | 高 | 监控指定目标（公司/产品线/模型）的变更并沉淀为可查询的变更流水。 |
 | [**market-intel** (市场情报雷达)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/market-intel) | 🚧 开发中 | 高 | 高 | 监控 AI/电商/游戏行业动态并发现潜在客户：融资/招聘等事实聚合企业档案，多条件规则匹配打分，飞书简报与线索推送。 |
+| [**client-demo-generator** (客户业务系统 Demo 生成器)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/client-demo-generator) | ✅ 生产可用 | 高 | 高 | 面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。 |
 
 ## 外部常用技能 (第三方)
 

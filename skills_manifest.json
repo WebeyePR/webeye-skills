@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Webeye CSBU AI Skills 全局技能元数据注册表",
-  "generated_at": "2026-10-29 01:41:15",
-  "total_skills": 16,
+  "generated_at": "2026-10-31 22:35:42",
+  "total_skills": 17,
   "skills": [
     {
       "name": "agent-proxy-communication",
@@ -108,6 +108,38 @@
       "total_lines": 5604,
       "description_en": "Monitor changes of a target (company / product line / model) and accumulate them into a queryable change ledger. Use when you want to know what a company recently released / discontinued / repriced; run continuous change monitoring for a product line with scheduled notifications; retrieve and trace historical changes by timeline, type, or object back to the source; and \"analyze-then-notify\" rather than forwarding raw text. Trigger examples: \"What's new from Google\", \"Watch Gemini's model additions/removals\", \"Push these changes to me on a schedule\", \"Where's the change record for that model\".",
       "agent_created": true
+    },
+    {
+      "name": "client-demo-generator",
+      "path": "skills/client-demo-generator",
+      "has_skill_md": true,
+      "title": "🚀 客户高保真业务系统 Demo 生成引擎 (client-demo-generator v3.0)",
+      "description": "面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。",
+      "version": "3.0.0",
+      "author": "Webeye CSBU Team",
+      "license": "MIT",
+      "alwaysActive": false,
+      "status": "生产可用",
+      "complexity": "高",
+      "reusability": "高",
+      "category": "业务自动化",
+      "scripts": [
+        "scripts/audit_demo_quality.py",
+        "scripts/scaffold_web_demo.py",
+        "scripts/synthesize_demo_data.py",
+        "scripts/check_and_serve.sh"
+      ],
+      "references": [
+        "references/clean-ui-design-system.md"
+      ],
+      "tests": [
+        "tests/test_client_demo_generator.py"
+      ],
+      "has_env_example": true,
+      "has_requirements": false,
+      "has_package_json": false,
+      "total_files": 9,
+      "total_lines": 4997
     },
     {
       "name": "content-broadcast",
