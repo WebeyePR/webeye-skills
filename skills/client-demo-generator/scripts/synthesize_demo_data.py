@@ -12,9 +12,52 @@
 
 import argparse
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List
+
+
+def parse_prd_document(prd_path: Path) -> Dict[str, str]:
+    """
+    解析需求说明书文档（Markdown/TXT），自动提取客户名称与业务领域模板。
+    遵循零噪音原则：只提取真实业务主体与领域特征，不引入内部编码。
+    """
+    text = ""
+    if prd_path.exists():
+        text = prd_path.read_text(encoding="utf-8", errors="ignore")
+
+    path_and_title = f"{prd_path} {text[:800]}"
+    client_name = "企业客户"
+
+    # 优先识别路径或标题中的典型客户名称
+    known_clients = ["测试企业", "海尔消费金融", "江苏银行", "平安普惠", "招联金融"]
+    for candidate in known_clients:
+        if candidate in path_and_title:
+            client_name = candidate
+            break
+    else:
+        # 从路径目录名提取（例如 /.../测试企业AI办公Agent/... -> 测试企业）
+        match = re.search(r"([\u4e00-\u9fa5]{2,8}?)(?:AI|数据中心|办公|系统|项目|需求)", path_and_title)
+        if match:
+            client_name = match.group(1)
+
+    # 根据正文高频业务实体词判定行业模板
+    industry = "collection-datacenter"
+    if any(k in text for k in ["委案", "催收", "分案", "回款率", "尽调资料"]):
+        industry = "collection-datacenter"
+    elif any(k in text for k in ["跨境", "亚马逊", "ROAS", "GMV", "SKU"]):
+        industry = "ecommerce"
+    elif any(k in text for k in ["云账单", "FinOps", "RI覆盖率", "预留实例"]):
+        industry = "cloud-finops"
+    elif any(k in text for k in ["买量", "LTV", "留存率", "SKAdNetwork"]):
+        industry = "gaming"
+
+    return {
+        "client_name": client_name,
+        "industry": industry,
+        "prd_source": prd_path.name,
+    }
 
 
 def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[str, Any]:
@@ -1076,61 +1119,82 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
         },
     ]
 
-    # 10. 尽调资料历史碰撞与估值预测任务表
+    # 10. 尽调资料历史匹配与报告整理表（严格遵循需求边界：区分准确命中、多候选待核、未命中/缺项，不扩展为资产包投资评估）
     due_diligence_tasks: List[Dict[str, Any]] = [
         {
             "dd_id": "DD-20261024-01",
-            "package_name": "江苏银行_2026Q4拟委外个贷M3资产包（2,000户样本）",
+            "package_name": "江苏银行_10月第4批补充尽调资料清单（2,000户）",
             "project_id": "PRJ-JSB-202610",
             "client_institution": "江苏银行消费金融部",
             "upload_date": "2026-10-24",
             "sample_count": 2000,
             "principal_sum": 72000000.00,
+            "exact_hit_count": 1640,
+            "multi_candidate_count": 18,
+            "unmatched_count": 342,
             "matched_history_count": 1640,
             "hit_rate": "82.0%",
             "avg_overdue_days": 98,
             "main_cities": "南京(34%)、苏州(28%)、无锡(19%)",
-            "benchmark_recovery_rate": "12.15%（按本金口径）",
-            "estimated_recovery_range": "11.60% ~ 12.80%",
-            "recommended_commission_tier": "基础佣金率 18% + 超额阶梯激励",
-            "status": "已完成评估",
-            "summary_conclusion": "样本户均本金 3.60 万元，苏南核心城市占比 81%，与本中心 2026Q3 江苏银行同账龄批次高度吻合（命中 142 户历史老案特征），预计首月本金回款率可达 12.15%，建议积极参标。",
+            "original_fields": "借据号、客户姓名、委案本金、逾期天数（来自甲方原始尽调表）",
+            "supplemented_fields": "历史最近还款日、历史投诉停催标记、曾用紧急联系人状态（来自2026Q3历史档案库准确命中补充）",
+            "missing_pending_fields": "18户同名同姓记录存在多候选冲突待人工核实身份证后6位；342户首次委案无历史记录（已按规范留空，严禁拼接编造）",
+            "handoff_status": "存在18户多候选冲突待核",
+            "benchmark_recovery_rate": "准确命中 1,640 户 / 多候选待核 18 户 / 未命中 342 户",
+            "estimated_recovery_range": "待人工核销 18 户冲突后可转交对账",
+            "recommended_commission_tier": "原始字段与历史补充字段已分层标注来源",
+            "status": "待核实多候选冲突",
+            "summary_conclusion": "已完成与本中心存量历史库关联比对：1,640户通过『借据号+证件号后6位』准确命中并自动补齐历史回款与停催标记；18户仅姓名与城市相同触发『多候选待核』拦截；342户未命中记录已严格保持空白未拼接，待核实18户冲突后即可满足转交对账及下一环节处理条件。",
         },
         {
             "dd_id": "DD-20261022-02",
-            "package_name": "某城商行_华东区信用卡M4+陈年包（1,500户样本）",
+            "package_name": "招联金融_华东区信用卡协查尽调资料包（1,500户）",
             "project_id": "PRJ-ZLJR-202610",
-            "client_institution": "华东某城商行信用卡中心",
+            "client_institution": "招联消费金融有限公司",
             "upload_date": "2026-10-22",
             "sample_count": 1500,
             "principal_sum": 28500000.00,
+            "exact_hit_count": 930,
+            "multi_candidate_count": 0,
+            "unmatched_count": 570,
             "matched_history_count": 930,
             "hit_rate": "62.0%",
             "avg_overdue_days": 165,
             "main_cities": "徐州(31%)、连云港(25%)、宿迁(22%)",
-            "benchmark_recovery_rate": "6.40%（按本金口径）",
-            "estimated_recovery_range": "5.50% ~ 6.90%",
-            "recommended_commission_tier": "建议提高基础费率至 26% 覆盖外呼坐席成本",
-            "status": "已完成评估",
-            "summary_conclusion": "样本逾期天数均值达 165 天，且 24% 样本在历史库中存在多头共债停催记录，预计回收难度较大，需谨慎控制人力投入。",
+            "original_fields": "卡号脱敏串、持卡人姓名、账单本金、账龄阶段（来自甲方原始尽调表）",
+            "supplemented_fields": "历史外呼接通状态、历史分期协议履约记录、争议账单核查结论（来自历史归档库准确命中补充）",
+            "missing_pending_fields": "570户未命中历史库（已标注『未命中历史档案』，无权限跨项目调阅非招联专案数据）",
+            "handoff_status": "已满足转交对账与分案条件",
+            "benchmark_recovery_rate": "准确命中 930 户 / 多候选待核 0 户 / 未命中 570 户",
+            "estimated_recovery_range": "已满足转交下一环节条件",
+            "recommended_commission_tier": "全部补充字段均附带历史归档批次号留痕",
+            "status": "已完成整理可流转",
+            "summary_conclusion": "930户准确命中本专案历史档案并补充历史履约状态；0户多候选冲突；570户未命中或跨专案无权限记录已如实标注缺项原因，整理报告已满足转交下一环节条件。",
         },
         {
             "dd_id": "DD-20261025-03",
-            "package_name": "海尔消金_2026年11月华东大额分期包（800户样本）",
+            "package_name": "海尔消金_11月预委案尽调核对资料表（800户）",
             "project_id": "PRJ-HECF-202610",
             "client_institution": "海尔消费金融有限公司",
             "upload_date": "2026-10-25",
             "sample_count": 800,
             "principal_sum": 21600000.00,
+            "exact_hit_count": 692,
+            "multi_candidate_count": 6,
+            "unmatched_count": 102,
             "matched_history_count": 692,
             "hit_rate": "86.5%",
             "avg_overdue_days": 62,
             "main_cities": "杭州(30%)、南京(26%)、苏州(24%)",
-            "benchmark_recovery_rate": "16.40%（按本金口径） / 14.05%（按总额口径）",
-            "estimated_recovery_range": "15.80% ~ 17.10%（本金口径）",
-            "recommended_commission_tier": "标准 M2 阶梯佣金方案",
-            "status": "特征比对中",
-            "summary_conclusion": "账龄较浅（均值 62 天），首联接通率预期高于 68%，建议调配华东二组高转化坐席优先承接。",
+            "original_fields": "订单号、借款人姓名、剩余本金、综合息费（来自甲方原始尽调表）",
+            "supplemented_fields": "历史部分回款流水号、历史减免批文编号（来自本中心历史对账库准确命中补充）",
+            "missing_pending_fields": "6户存在同一手机号关联多笔历史订单待人工甄别；12户原始表缺失息费明细待甲方补传",
+            "handoff_status": "存在6户多候选及12户缺项待核",
+            "benchmark_recovery_rate": "准确命中 692 户 / 多候选待核 6 户 / 未命中 102 户",
+            "estimated_recovery_range": "待补齐12户息费明细后可流转",
+            "recommended_commission_tier": "已隔离原始尽调信息与历史库补充信息",
+            "status": "待核实多候选冲突",
+            "summary_conclusion": "692户已完成历史流水准确关联；6户多候选记录已锁定自动合并等待人工甄别；同时标注了12户原始资料缺失息费明细，确保不带病流入对账环节。",
         },
     ]
 
@@ -1304,11 +1368,12 @@ def write_outputs(payload: Dict[str, Any], json_path: Path, js_path: Path | None
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="生成真实、无噪音的客户演示业务种子数据 (v3.0.0)")
-    parser.add_argument("--client", required=True, help="客户名称，例如：测试企业")
+    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动提取客户名与行业模型）")
+    parser.add_argument("--client", default="", help="客户名称，例如：测试企业（若传入 --prd 可自动识别）")
     parser.add_argument(
         "--industry",
-        default="collection-datacenter",
-        choices=["collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
+        default="",
+        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
         help="所属行业数据模型模板",
     )
     parser.add_argument("--rows", type=int, default=40, help="核心案件/业务明细记录条数（默认 40）")
@@ -1316,11 +1381,26 @@ def main() -> None:
     parser.add_argument("--js-output", default="", help="可选：输出挂载至 window.__DEMO_SEED_DATA__ 的 JS 文件路径")
 
     args = parser.parse_args()
-    payload = generate_dataset(args.client, args.industry, args.rows)
+    client_name = args.client.strip()
+    industry = args.industry.strip()
+
+    if args.prd:
+        prd_info = parse_prd_document(Path(args.prd))
+        if not client_name:
+            client_name = prd_info["client_name"]
+        if not industry:
+            industry = prd_info["industry"]
+
+    if not client_name:
+        parser.error("请提供 --client <客户名称> 或 --prd <需求文档路径>")
+    if not industry:
+        industry = "collection-datacenter"
+
+    payload = generate_dataset(client_name, industry, args.rows)
     json_path = Path(args.output)
     js_path = Path(args.js_output) if args.js_output else None
     write_outputs(payload, json_path, js_path)
-    print(f"[OK] 已生成客户业务种子数据：{json_path}（共 {len(payload['cases'])} 条核心案件记录）")
+    print(f"[OK] 已生成客户业务种子数据：{json_path}（客户：{client_name}，行业：{industry}，共 {len(payload['cases'])} 条核心案件记录）")
 
 
 if __name__ == "__main__":

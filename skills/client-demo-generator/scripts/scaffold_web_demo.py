@@ -24,7 +24,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from synthesize_demo_data import generate_dataset, write_outputs
+from synthesize_demo_data import generate_dataset, parse_prd_document, write_outputs
 
 
 HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -1483,10 +1483,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           onClick: "switchModule('reconciliation')"
         },
         {
-          tag: "尽调估值",
+          tag: "尽调匹配",
           badge: "badge-info",
-          title: "江苏银行 2026Q4 拟委外 2,000 户样本已完成历史同城碰撞（命中率 82.0%）",
-          actionText: "查阅尽调报告",
+          title: "江苏银行第4批尽调资料：准确命中 1,640 户，发现 18 户同名多候选冲突待人工核实",
+          actionText: "查阅匹配报告",
           onClick: "switchModule('archive'); setArchiveSubTab('duediligence')"
         }
       ];
@@ -2534,8 +2534,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderArchiveModule() {
       const subTab = appState.archiveSubTab;
       let html = '<div class="subtab-bar">' +
-        '<button class="subtab-btn ' + (subTab === "history" ? "active" : "") + '" onclick="setArchiveSubTab(\'history\')">🗄️ 历史数据留存与跨期同口径重算</button>' +
-        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')">🔍 尽调资料历史碰撞与回款预测</button>' +
+        '<button class="subtab-btn ' + (subTab === "history" ? "active" : "") + '" onclick="setArchiveSubTab(\'history\')">🗄️ 历史数据留存、口径澄清查询与同口径重算</button>' +
+        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')">🔍 尽调资料历史匹配与缺项整理报告</button>' +
         '<button class="subtab-btn ' + (subTab === "rules" ? "active" : "") + '" onclick="setArchiveSubTab(\'rules\')">⚙️ 项目规则版本配置与修正留痕</button>' +
       '</div>';
 
@@ -2556,7 +2556,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderHistoryArchiveSubView() {
       const archives = (appState.data.historical_archives || []).filter(matchesGlobalFilter);
-      let html = '<div class="card">' +
+      const queryBanner = appState.historyQueryResult || (
+        "当前默认展示【对账后月报终版口径】归档快照。由于江苏银行专案在 2026年8月 发生了考核口径切换（由委案总额切换为委案本金），系统已自动挂接跨周期同口径重算列，消除同比/环比失真。"
+      );
+
+      let html = '<div class="sandbox-bar">' +
+        '<div style="flex:1">' +
+          '<div style="font-weight:700;font-size:14px;color:var(--primary)">历史数据四要素澄清与跨期可比性查询</div>' +
+          '<div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">' + escapeHtml(queryBanner) + '</div>' +
+        '</div>' +
+        '<div class="sandbox-controls">' +
+          '<select id="histQueryAdoption" class="select-input">' +
+            '<option value="monthly_final">采信版本：对账后月报终版（正式结算基准）</option>' +
+            '<option value="daily_process">采信版本：对账前日报口径（仅作过程参考）</option>' +
+          '</select>' +
+          '<select id="histQueryCaliber" class="select-input">' +
+            '<option value="principal">对比口径：统一按委案本金重算</option>' +
+            '<option value="total">对比口径：统一按委案总额(含息费)重算</option>' +
+          '</select>' +
+          '<button class="btn btn-primary" onclick="runHistoricalQueryCheck()">执行口径澄清与跨期对比</button>' +
+        '</div>' +
+      '</div>';
+
+      html += '<div class="card">' +
         '<div class="card-header">' +
           '<div class="card-title-group">' +
             '<div class="card-title">历史归档快照与跨周期同口径可比性重算表</div>' +
@@ -2598,13 +2620,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return html;
     }
 
+    function runHistoricalQueryCheck() {
+      const adoptEl = document.getElementById("histQueryAdoption");
+      const calEl = document.getElementById("histQueryCaliber");
+      const adoptVal = adoptEl ? adoptEl.value : "monthly_final";
+      const calVal = calEl ? calEl.value : "principal";
+      const adoptLabel = adoptVal === "monthly_final"
+        ? "【对账后月报终版口径】（已剔除未到账截图与跨期冲销差异）"
+        : "【对账前日报过程口径】（含待对账挂账，仅供内部过程督导，不可用于商务结算）";
+      const calLabel = calVal === "principal"
+        ? "【实收回款 ÷ 委案本金】"
+        : "【实收回款 ÷ 委案总金额(含息费)】";
+
+      appState.historyQueryResult =
+        "已核对查询四要素：采信版本为" + adoptLabel + "，统一对比口径为" + calLabel + "。江苏银行专案 7月→8月→9月 同口径回款率趋势为 11.79% → 12.00% → 12.10%（持续稳步上升）。";
+      renderCurrentModule();
+      showToast("已完成历史查询四要素澄清与跨期同口径对齐！");
+    }
+
     function renderDueDiligenceSubView() {
       const tasks = (appState.data.due_diligence_tasks || []).filter(matchesGlobalFilter);
       let html = '<div class="card">' +
         '<div class="card-header">' +
           '<div class="card-title-group">' +
-            '<div class="card-title">甲方拟委外资产包尽调匹配与回款估值预测</div>' +
-            '<div class="card-subtitle">将甲方提供的尽调样本与本中心历史存量案件库进行同城、同账龄、共债特征碰撞，输出可解释的回款预测区间与报价建议</div>' +
+            '<div class="card-title">新进尽调资料历史匹配、缺项标注与报告整理台账</div>' +
+            '<div class="card-subtitle">严格区分『准确命中』『多候选冲突待核』『未命中或无权限』三类结果，分层标注原始字段与历史补充字段，严禁在未命中时拼接编造历史记录</div>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2612,12 +2652,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<thead>' +
               '<tr>' +
                 '<th>尽调单号 / 日期</th>' +
-                '<th>尽调资产包名称 / 机构</th>' +
+                '<th>尽调资料名称 / 甲方机构</th>' +
                 '<th>样本规模 / 本金总额</th>' +
-                '<th>历史特征命中率</th>' +
-                '<th>城市分布与平均逾期</th>' +
-                '<th>同基准历史回款率</th>' +
-                '<th>预测回款率区间</th>' +
+                '<th>三类匹配结果明细</th>' +
+                '<th>原始字段与历史补充字段标注</th>' +
+                '<th>仍缺失或待核实项</th>' +
+                '<th>转交下一环节条件</th>' +
                 '<th>状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -2625,16 +2665,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<tbody>';
 
       tasks.forEach(function(dd) {
+        const stBadge = dd.status === "已完成整理可流转" ? "badge-success" : "badge-warning";
         html += '<tr>' +
           '<td class="num"><strong>' + escapeHtml(dd.dd_id) + '</strong><div class="cell-muted">' + escapeHtml(dd.upload_date) + '</div></td>' +
           '<td><strong>' + escapeHtml(dd.package_name) + '</strong><div class="cell-muted">' + escapeHtml(dd.client_institution) + '</div></td>' +
           '<td class="num">' + dd.sample_count + ' 户 / ' + formatWan(dd.principal_sum) + '</td>' +
-          '<td class="num"><span class="badge badge-indigo">' + escapeHtml(dd.hit_rate) + ' (' + dd.matched_history_count + '户)</span></td>' +
-          '<td>' + escapeHtml(dd.main_cities) + '<div class="cell-muted">平均 DPD：' + dd.avg_overdue_days + ' 天</div></td>' +
-          '<td class="num"><strong>' + escapeHtml(dd.benchmark_recovery_rate) + '</strong></td>' +
-          '<td class="num" style="color:var(--success);font-weight:700">' + escapeHtml(dd.estimated_recovery_range) + '</td>' +
-          '<td><span class="badge badge-success">' + escapeHtml(dd.status) + '</span></td>' +
-          '<td><button class="btn btn-xs" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">查阅评估报告</button></td>' +
+          '<td class="num">' +
+            '<div><span class="badge badge-success">准确命中 ' + (dd.exact_hit_count || dd.matched_history_count) + ' 户</span></div>' +
+            '<div style="margin-top:4px"><span class="badge ' + ((dd.multi_candidate_count || 0) > 0 ? 'badge-warning' : 'badge-neutral') + '">多候选待核 ' + (dd.multi_candidate_count || 0) + ' 户</span> ' +
+            '<span class="badge badge-neutral">未命中 ' + (dd.unmatched_count || 0) + ' 户</span></div>' +
+          '</td>' +
+          '<td style="max-width:240px">' +
+            '<div><strong>原始：</strong><span class="cell-muted">' + escapeHtml(dd.original_fields || "") + '</span></div>' +
+            '<div style="margin-top:3px"><strong>补充：</strong><span class="cell-muted">' + escapeHtml(dd.supplemented_fields || "") + '</span></div>' +
+          '</td>' +
+          '<td style="max-width:220px">' + escapeHtml(dd.missing_pending_fields || "") + '</td>' +
+          '<td><strong style="color:' + (dd.status === "已完成整理可流转" ? "var(--success)" : "var(--warning)") + '">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</strong></td>' +
+          '<td><span class="badge ' + stBadge + '">' + escapeHtml(dd.status) + '</span></td>' +
+          '<td>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button class="btn btn-xs" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">整理报告详情</button>' +
+              (dd.status !== "已完成整理可流转"
+                ? '<button class="btn btn-xs btn-primary" onclick="resolveDueDiligenceConflict(\'' + escapeHtml(dd.dd_id) + '\')">核销冲突并流转</button>'
+                : '') +
+            '</div>' +
+          '</td>' +
         '</tr>';
       });
 
@@ -2647,18 +2702,46 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!dd) return;
       const bodyHtml =
         '<div class="kv-grid">' +
-          '<div><div class="kv-item-label">尽调资产包</div><div class="kv-item-val">' + escapeHtml(dd.package_name) + '</div></div>' +
-          '<div><div class="kv-item-label">委托机构</div><div class="kv-item-val">' + escapeHtml(dd.client_institution) + '</div></div>' +
-          '<div><div class="kv-item-label">历史特征碰撞命中率</div><div class="kv-item-val num">' + escapeHtml(dd.hit_rate) + '（命中 ' + dd.matched_history_count + ' 户）</div></div>' +
-          '<div><div class="kv-item-label">预测首月回款率区间</div><div class="kv-item-val num" style="color:var(--success)">' + escapeHtml(dd.estimated_recovery_range) + '</div></div>' +
+          '<div><div class="kv-item-label">尽调资料批次</div><div class="kv-item-val">' + escapeHtml(dd.package_name) + '</div></div>' +
+          '<div><div class="kv-item-label">甲方委托机构</div><div class="kv-item-val">' + escapeHtml(dd.client_institution) + '</div></div>' +
+          '<div><div class="kv-item-label">准确命中 / 多候选待核 / 未命中</div><div class="kv-item-val num">' +
+            (dd.exact_hit_count || dd.matched_history_count) + ' 户 / ' + (dd.multi_candidate_count || 0) + ' 户 / ' + (dd.unmatched_count || 0) + ' 户' +
+          '</div></div>' +
+          '<div><div class="kv-item-label">下游流转条件判定</div><div class="kv-item-val" style="color:var(--primary)">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</div></div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">尽调估值结论与参标费率建议</div></div><div class="card-body">' +
-          '<p style="margin-bottom:10px"><strong>对标历史表现：</strong>' + escapeHtml(dd.benchmark_recovery_rate) + '</p>' +
-          '<p style="margin-bottom:10px"><strong>商务费率建议：</strong>' + escapeHtml(dd.recommended_commission_tier) + '</p>' +
-          '<p><strong>综合评估结论：</strong>' + escapeHtml(dd.summary_conclusion) + '</p>' +
+        '<div class="card"><div class="card-header"><div class="card-title">尽调资料信息来源分层与缺项核实说明</div></div><div class="card-body">' +
+          '<p style="margin-bottom:10px"><strong>1. 来自原始尽调资料字段：</strong>' + escapeHtml(dd.original_fields || "") + '</p>' +
+          '<p style="margin-bottom:10px"><strong>2. 来自历史档案库准确命中补充：</strong>' + escapeHtml(dd.supplemented_fields || "") + '</p>' +
+          '<p style="margin-bottom:10px"><strong>3. 仍缺失或待人工核实字段（未命中严禁拼接）：</strong>' + escapeHtml(dd.missing_pending_fields || "") + '</p>' +
+          '<p><strong>4. 报告整理结论：</strong>' + escapeHtml(dd.summary_conclusion) + '</p>' +
         '</div></div>';
 
-      openDrawer("尽调历史碰撞评估报告 · " + dd.dd_id, bodyHtml, '<button class="btn btn-primary" onclick="closeDrawer()">完成审阅</button>');
+      const footerHtml =
+        (dd.status !== "已完成整理可流转"
+          ? '<button class="btn btn-primary" onclick="resolveDueDiligenceConflict(\'' + escapeHtml(dd.dd_id) + '\')">人工核销多候选冲突并确认可转交对账</button>'
+          : '<button class="btn btn-primary" onclick="closeDrawer()">完成审阅</button>');
+
+      openDrawer("尽调资料历史匹配与整理报告 · " + dd.dd_id, bodyHtml, footerHtml);
+    }
+
+    function resolveDueDiligenceConflict(ddId) {
+      if (!hasPermission("dd_evaluate")) {
+        showToast("权限不足：当前角色无权核销尽调多候选冲突");
+        return;
+      }
+      const dd = (appState.data.due_diligence_tasks || []).find(function(item) { return item.dd_id === ddId; });
+      if (!dd) return;
+      const resolvedCount = Number(dd.multi_candidate_count || 0);
+      dd.exact_hit_count = Number(dd.exact_hit_count || dd.matched_history_count || 0) + resolvedCount;
+      dd.matched_history_count = dd.exact_hit_count;
+      dd.multi_candidate_count = 0;
+      dd.status = "已完成整理可流转";
+      dd.handoff_status = "已满足转交对账与分案条件";
+      dd.missing_pending_fields = "多候选同名冲突已全部核销完毕；未命中记录均按规范标注为空白缺项。";
+      saveState();
+      closeDrawer();
+      renderCurrentModule();
+      showToast("已核销尽调批次 " + ddId + " 的多候选冲突，报告已满足转交对账条件！");
     }
 
     function renderRulesConfigSubView() {
@@ -2896,25 +2979,41 @@ def scaffold_demo(client_name: str, industry: str, rows: int, output_dir: Path) 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="生成清爽浅色 SaaS 风格的纯业务客户 Web Demo (v3.0.0)")
-    parser.add_argument("--client", required=True, help="客户名称，例如：测试企业")
+    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动提取客户名与行业模板）")
+    parser.add_argument("--client", default="", help="客户名称，例如：测试企业（若传入 --prd 可自动识别）")
     parser.add_argument(
         "--industry",
-        default="collection-datacenter",
-        choices=["collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
+        default="",
+        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
         help="所属行业模板",
     )
     parser.add_argument("--rows", type=int, default=40, help="核心业务记录条数（默认 40）")
     parser.add_argument("--output-dir", required=True, help="Web Demo 输出目录路径")
 
     args = parser.parse_args()
+    client_name = args.client.strip()
+    industry = args.industry.strip()
+
+    if args.prd:
+        prd_info = parse_prd_document(Path(args.prd))
+        if not client_name:
+            client_name = prd_info["client_name"]
+        if not industry:
+            industry = prd_info["industry"]
+
+    if not client_name:
+        parser.error("请提供 --client <客户名称> 或 --prd <需求文档路径>")
+    if not industry:
+        industry = "collection-datacenter"
+
     out_dir = Path(args.output_dir)
     result = scaffold_demo(
-        client_name=args.client,
-        industry=args.industry,
+        client_name=client_name,
+        industry=industry,
         rows=args.rows,
         output_dir=out_dir,
     )
-    print(f"[OK] 纯业务客户 Web Demo 已生成：{result['index_html']}（含 {result['record_count']} 条关联案件记录）")
+    print(f"[OK] 纯业务客户 Web Demo 已生成：{result['index_html']}（客户：{client_name}，行业：{industry}，含 {result['record_count']} 条关联案件记录）")
 
 
 if __name__ == "__main__":
