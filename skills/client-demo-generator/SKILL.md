@@ -2,7 +2,7 @@
 name: client-demo-generator
 description: >
   面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。
-version: 5.1.0
+version: 6.0.0
 author: Webeye CSBU Team
 license: MIT
 alwaysActive: false
