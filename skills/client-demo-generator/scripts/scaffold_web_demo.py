@@ -43,17 +43,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       --border-strong: #CBD5E1;
       --text-main: #0F172A;
       --text-secondary: #475569;
-      --text-muted: #64748B;
+      --text-muted: #526075;
       --primary: __PRIMARY_COLOR__;
       --primary-hover: __PRIMARY_HOVER__;
       --primary-light: __PRIMARY_LIGHT__;
-      --success: #16A34A;
+      --success: #15803D;
       --success-bg: #DCFCE7;
-      --warning: #D97706;
+      --warning: #B45309;
       --warning-bg: #FEF3C7;
-      --danger: #DC2626;
+      --danger: #B91C1C;
       --danger-bg: #FEE2E2;
-      --info: #0284C7;
+      --info: #0369A1;
       --info-bg: #E0F2FE;
       --radius-sm: 6px;
       --radius-md: 10px;
@@ -399,7 +399,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .select-input:focus, .text-input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
     }
 
     .search-input {
@@ -713,6 +718,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background-color: #F8FAFC;
     }
 
+    table.data-table tbody tr.clickable-row {
+      cursor: pointer;
+    }
+
+    .svg-interactive {
+      cursor: pointer;
+      transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .svg-interactive:hover {
+      opacity: 0.82;
+    }
+
     .cell-muted {
       color: var(--text-muted);
       font-size: var(--text-sm);
@@ -726,48 +744,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 600;
     }
 
-    /* 坐席负载卡片网格 */
-    .collector-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-muted);
     }
 
-    .collector-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 12px;
-      background: var(--surface-subtle);
-    }
-
-    .progress-bar-bg {
-      height: 7px;
-      background: #E2E8F0;
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 8px 0 6px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: var(--primary);
-      border-radius: 999px;
-      transition: width 0.25s ease;
-    }
-
-    /* 沙箱控制面板 */
-    .sandbox-bar {
-      background: var(--primary-light);
-      border: 1px solid #C7D2FE;
-      border-radius: var(--radius-md);
-      padding: 14px 18px;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+    .empty-state-title {
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
     }
 
     /* 侧滑详情抽屉 (Drawer) */
@@ -1448,10 +1435,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return text.indexOf(kw) !== -1;
     }
 
+    // 动态读取当前行业主题主色，确保 SVG 图表与界面视觉统一
+    function getThemePrimary() {
+      try {
+        const val = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+        return val || "#1E40AF";
+      } catch (e) {
+        return "#1E40AF";
+      }
+    }
+
     // 通用原生 SVG 分组柱状图（带刻度网格与数值标注，零外部依赖）
     function renderSvgGroupedBarChart(items, labelA, labelB, isPercent) {
       if (!items || items.length === 0) return '<div class="cell-muted">暂无可展示的对比数据</div>';
-      const w = 600, h = 230, padL = 46, padR = 18, padT = 26, padB = 46;
+      const primaryColor = getThemePrimary();
+      const w = 600, h = 234, padL = 48, padR = 18, padT = 28, padB = 48;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       let maxVal = 0;
@@ -1461,12 +1459,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (maxVal <= 0) maxVal = 10;
       maxVal = maxVal * 1.18;
 
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:240px;display:block">';
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:245px;display:block">';
       // 图例
-      svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="#4F46E5" />' +
-             '<text x="' + (padL + 15) + '" y="15" font-size="11" fill="#475569">' + escapeHtml(labelA) + '</text>' +
-             '<rect x="' + (padL + 135) + '" y="6" width="10" height="10" rx="2" fill="#16A34A" />' +
-             '<text x="' + (padL + 150) + '" y="15" font-size="11" fill="#475569">' + escapeHtml(labelB) + '</text>';
+      svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="' + primaryColor + '" />' +
+             '<text x="' + (padL + 15) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelA) + '</text>' +
+             '<rect x="' + (padL + 145) + '" y="6" width="10" height="10" rx="2" fill="#15803D" />' +
+             '<text x="' + (padL + 160) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelB) + '</text>';
 
       // 横向网格线
       for (let g = 0; g <= 4; g++) {
@@ -1474,7 +1472,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const tickVal = (maxVal * g / 4);
         const tickText = isPercent ? tickVal.toFixed(1) + "%" : (tickVal >= 10000 ? (tickVal / 10000).toFixed(0) + "万" : tickVal.toFixed(0));
         svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="#E2E8F0" stroke-dasharray="3 3" />' +
-               '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#64748B">' + tickText + '</text>';
+               '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11.5" fill="#526075">' + tickText + '</text>';
       }
 
       const groupW = plotW / items.length;
@@ -1488,14 +1486,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const txtA = isPercent ? Number(it.valA || 0).toFixed(1) + "%" : (it.valA >= 10000 ? (it.valA / 10000).toFixed(1) + "w" : Number(it.valA || 0).toFixed(0));
         const txtB = isPercent ? Number(it.valB || 0).toFixed(1) + "%" : (it.valB >= 10000 ? (it.valB / 10000).toFixed(1) + "w" : Number(it.valB || 0).toFixed(0));
 
-        svg += '<rect x="' + (cx - barW - 3).toFixed(1) + '" y="' + yA.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hA.toFixed(1) + '" rx="3" fill="#4F46E5">' +
+        svg += '<rect class="svg-interactive" x="' + (cx - barW - 3).toFixed(1) + '" y="' + yA.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hA.toFixed(1) + '" rx="4" fill="' + primaryColor + '">' +
                  '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelA) + ': ' + txtA + '</title></rect>' +
-               '<text x="' + (cx - barW / 2 - 3).toFixed(1) + '" y="' + (yA - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#4F46E5" font-weight="600">' + txtA + '</text>' +
-               '<rect x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="3" fill="#16A34A">' +
+               '<text x="' + (cx - barW / 2 - 3).toFixed(1) + '" y="' + (yA - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="' + primaryColor + '" font-weight="600">' + txtA + '</text>' +
+               '<rect class="svg-interactive" x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="4" fill="#15803D">' +
                  '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelB) + ': ' + txtB + '</title></rect>' +
-               '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#16A34A" font-weight="600">' + txtB + '</text>' +
-               '<text x="' + cx.toFixed(1) + '" y="' + (h - 22) + '" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">' + escapeHtml(it.shortName || it.name) + '</text>' +
-               '<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9.5" fill="#64748B">' + escapeHtml(it.subLabel || "") + '</text>';
+               '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="#15803D" font-weight="600">' + txtB + '</text>' +
+               '<text x="' + cx.toFixed(1) + '" y="' + (h - 23) + '" text-anchor="middle" font-size="12" fill="#334155" font-weight="600">' + escapeHtml(it.shortName || it.name) + '</text>' +
+               '<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="11.5" fill="#526075">' + escapeHtml(it.subLabel || "") + '</text>';
       });
 
       svg += '</svg></div>';
@@ -1506,6 +1504,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderSvgDonutChart(segments, centerValue, centerLabel, clickFnName) {
       const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
       if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
+      const primaryColor = getThemePrimary();
       const size = 190, cx = 95, cy = 95, r = 68, strokeW = 24;
       const circumference = 2 * Math.PI * r;
       let offset = 0;
@@ -1518,8 +1517,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const val = Number(seg.value || 0);
         if (val <= 0) return;
         const dash = (val / total) * circumference;
-        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
-        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || "#4F46E5") + '" stroke-width="' + strokeW + '"' +
+        const clickAttr = clickFnName && seg.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || primaryColor) + '" stroke-width="' + strokeW + '"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '"' +
           ' stroke-dashoffset="-' + offset.toFixed(2) + '"' +
           ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' + clickAttr + '>' +
@@ -1528,16 +1527,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       svg += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A" class="num">' + escapeHtml(centerValue) + '</text>' +
-             '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="11" fill="#64748B">' + escapeHtml(centerLabel) + '</text>' +
+             '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="12" fill="#526075">' + escapeHtml(centerLabel) + '</text>' +
              '</svg>';
 
       svg += '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:8px">';
       segments.forEach(function(seg) {
         const pct = ((Number(seg.value || 0) / total) * 100).toFixed(1);
-        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : ' style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px"';
+        const clickAttr = clickFnName && seg.filterKey ? ' class="svg-interactive" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : ' style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px"';
         svg += '<div' + clickAttr + '>' +
           '<div style="display:flex;align-items:center;gap:8px">' +
-            '<span style="width:10px;height:10px;border-radius:3px;background:' + (seg.color || "#4F46E5") + ';flex-shrink:0"></span>' +
+            '<span style="width:10px;height:10px;border-radius:3px;background:' + (seg.color || primaryColor) + ';flex-shrink:0"></span>' +
             '<span style="font-size:13px;color:var(--text-main)">' + escapeHtml(seg.label) + '</span>' +
           '</div>' +
           '<span class="num" style="font-size:13px;font-weight:600;color:var(--text-secondary)">' + seg.value + ' (' + pct + '%)</span>' +
@@ -1550,6 +1549,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 原生 SVG 横向条形图（支持警戒阈值虚线与点击下钻）
     function renderSvgHorizontalBarChart(items, thresholdVal, unitLabel, clickFnName) {
       if (!items || items.length === 0) return '<div class="cell-muted">暂无条形图数据</div>';
+      const primaryColor = getThemePrimary();
       const rowH = 34, padL = 112, padR = 54, padT = 16, padB = 18;
       const w = 580, h = padT + padB + items.length * rowH;
       const plotW = w - padL - padR;
@@ -1563,8 +1563,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const y = padT + idx * rowH;
         const val = Number(it.value || 0);
         const bw = Math.max(4, (val / maxV) * plotW);
-        const barColor = it.color || (thresholdVal && val > thresholdVal ? "#DC2626" : "#4F46E5");
-        const clickAttr = clickFnName && it.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
+        const barColor = it.color || (thresholdVal && val > thresholdVal ? "#B91C1C" : primaryColor);
+        const clickAttr = clickFnName && it.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
         svg += '<g' + clickAttr + '>' +
           '<text x="' + (padL - 10) + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(it.label) + '</text>' +
           '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="4" fill="#F1F5F9" />' +
@@ -1575,8 +1575,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       if (thresholdVal && thresholdVal > 0) {
         const tx = padL + (thresholdVal / maxV) * plotW;
-        svg += '<line x1="' + tx.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (h - padB) + '" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />' +
-               '<text x="' + tx.toFixed(1) + '" y="' + (padT - 6) + '" text-anchor="middle" font-size="10.5" fill="#D97706" font-weight="600">上限 ' + thresholdVal + (unitLabel || "") + '</text>';
+        svg += '<line x1="' + tx.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (h - padB) + '" stroke="#B45309" stroke-width="1.5" stroke-dasharray="4 3" />' +
+               '<text x="' + tx.toFixed(1) + '" y="' + (padT - 6) + '" text-anchor="middle" font-size="11.5" fill="#B45309" font-weight="600">上限 ' + thresholdVal + (unitLabel || "") + '</text>';
       }
       svg += '</svg></div>';
       return svg;
@@ -1585,6 +1585,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 原生 SVG 转化漏斗图
     function renderSvgFunnelChart(steps, clickFnName) {
       if (!steps || steps.length === 0) return "";
+      const primaryColor = getThemePrimary();
       const maxVal = Math.max.apply(null, steps.map(function(s) { return Number(s.value || 0); })) || 1;
       const w = 520, rowH = 34, padL = 104, padR = 64, padT = 10;
       const h = padT + steps.length * rowH + 8;
@@ -1597,10 +1598,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const ratio = val / maxVal;
         const bw = Math.max(12, ratio * plotW);
         const x = padL + (plotW - bw) / 2;
-        const clickAttr = clickFnName && st.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
+        const clickAttr = clickFnName && st.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
         svg += '<g' + clickAttr + '>' +
           '<text x="' + (padL - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(st.label) + '</text>' +
-          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || "#4F46E5") + '">' +
+          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || primaryColor) + '">' +
             '<title>' + escapeHtml(st.label) + ': ' + val + '</title></rect>' +
           '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + (ratio * 100).toFixed(1) + '%)</text>' +
         '</g>';
@@ -1612,6 +1613,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // 原生 SVG 迷你趋势线 (KPI Sparkline)
     function renderSvgSparkline(values, color) {
       if (!values || values.length < 2) return "";
+      const primaryColor = getThemePrimary();
       const w = 78, h = 28, pad = 3;
       const minV = Math.min.apply(null, values);
       const maxV = Math.max.apply(null, values);
@@ -1622,14 +1624,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return x.toFixed(1) + "," + y.toFixed(1);
       }).join(" ");
       return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:78px;height:28px;flex-shrink:0">' +
-        '<polyline fill="none" stroke="' + (color || "#4F46E5") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
+        '<polyline fill="none" stroke="' + (color || primaryColor) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
       '</svg>';
     }
 
     // 通用原生 SVG 折线趋势图
     function renderSvgLineChart(points, titleText) {
       if (!points || points.length === 0) return '<div class="cell-muted">暂无月度趋势数据</div>';
-      const w = 640, h = 180, padL = 48, padR = 28, padT = 24, padB = 34;
+      const primaryColor = getThemePrimary();
+      const w = 640, h = 184, padL = 48, padR = 28, padT = 26, padB = 34;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       let minV = Infinity, maxV = -Infinity;
@@ -1642,13 +1645,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const hi = Math.ceil(maxV + 2);
       const span = Math.max(1, hi - lo);
 
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:190px;display:block">';
-      svg += '<text x="' + padL + '" y="14" font-size="11" fill="#475569" font-weight="600">' + escapeHtml(titleText) + '</text>';
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block">';
+      svg += '<text x="' + padL + '" y="14" font-size="12" fill="#475569" font-weight="600">' + escapeHtml(titleText) + '</text>';
       for (let g = 0; g <= 3; g++) {
         const y = padT + plotH - (plotH * g / 3);
         const v = lo + (span * g / 3);
         svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="#E2E8F0" stroke-dasharray="3 3" />' +
-               '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#64748B">' + v.toFixed(1) + '%</text>';
+               '<text x="' + (padL - 6) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="end" font-size="11.5" fill="#526075">' + v.toFixed(1) + '%</text>';
       }
 
       const coords = points.map(function(p, idx) {
@@ -1658,139 +1661,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       if (coords.length > 1) {
         const dPath = coords.map(function(c, i) { return (i === 0 ? "M" : "L") + c.x.toFixed(1) + " " + c.y.toFixed(1); }).join(" ");
-        svg += '<path d="' + dPath + '" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
+        svg += '<path d="' + dPath + '" fill="none" stroke="' + primaryColor + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
       }
       coords.forEach(function(c) {
-        svg += '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.5"><title>' + escapeHtml(c.label) + ': ' + c.value.toFixed(2) + '%</title></circle>' +
-               '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 9).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#4F46E5" font-weight="700">' + c.value.toFixed(2) + '%</text>' +
-               '<text x="' + c.x.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="10.5" fill="#475569">' + escapeHtml(c.label) + '</text>';
+        svg += '<circle class="svg-interactive" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="' + primaryColor + '" stroke-width="2.5"><title>' + escapeHtml(c.label) + ': ' + c.value.toFixed(2) + '%</title></circle>' +
+               '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 9).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="' + primaryColor + '" font-weight="700">' + c.value.toFixed(2) + '%</text>' +
+               '<text x="' + c.x.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="11.5" fill="#475569">' + escapeHtml(c.label) + '</text>';
       });
       svg += '</svg></div>';
       return svg;
-    }
-
-    // 原生 SVG 环形占比图 (Donut Chart，支持扇区点击联动过滤)
-    function renderSvgDonutChart(segments, centerValue, centerLabel, clickFnName) {
-      const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
-      if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
-      const size = 190, cx = 95, cy = 95, r = 68, strokeW = 24;
-      const circumference = 2 * Math.PI * r;
-      let offset = 0;
-
-      let svg = '<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">' +
-        '<svg viewBox="0 0 ' + size + ' ' + size + '" style="width:180px;height:180px;flex-shrink:0">' +
-        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#F1F5F9" stroke-width="' + strokeW + '" />';
-
-      segments.forEach(function(seg) {
-        const val = Number(seg.value || 0);
-        if (val <= 0) return;
-        const dash = (val / total) * circumference;
-        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
-        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || "#4F46E5") + '" stroke-width="' + strokeW + '"' +
-          ' stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '"' +
-          ' stroke-dashoffset="-' + offset.toFixed(2) + '"' +
-          ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' + clickAttr + '>' +
-          '<title>' + escapeHtml(seg.label) + ': ' + val + ' (' + ((val / total) * 100).toFixed(1) + '%)</title></circle>';
-        offset += dash;
-      });
-
-      svg += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A" class="num">' + escapeHtml(centerValue) + '</text>' +
-             '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="11" fill="#64748B">' + escapeHtml(centerLabel) + '</text>' +
-             '</svg>';
-
-      svg += '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:8px">';
-      segments.forEach(function(seg) {
-        const pct = ((Number(seg.value || 0) / total) * 100).toFixed(1);
-        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : ' style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px"';
-        svg += '<div' + clickAttr + '>' +
-          '<div style="display:flex;align-items:center;gap:8px">' +
-            '<span style="width:10px;height:10px;border-radius:3px;background:' + (seg.color || "#4F46E5") + ';flex-shrink:0"></span>' +
-            '<span style="font-size:13px;color:var(--text-main)">' + escapeHtml(seg.label) + '</span>' +
-          '</div>' +
-          '<span class="num" style="font-size:13px;font-weight:600;color:var(--text-secondary)">' + seg.value + ' (' + pct + '%)</span>' +
-        '</div>';
-      });
-      svg += '</div></div>';
-      return svg;
-    }
-
-    // 原生 SVG 横向条形图（支持警戒阈值虚线与点击下钻）
-    function renderSvgHorizontalBarChart(items, thresholdVal, unitLabel, clickFnName) {
-      if (!items || items.length === 0) return '<div class="cell-muted">暂无条形图数据</div>';
-      const rowH = 34, padL = 112, padR = 54, padT = 16, padB = 18;
-      const w = 580, h = padT + padB + items.length * rowH;
-      const plotW = w - padL - padR;
-      let maxV = thresholdVal ? Number(thresholdVal) : 0;
-      items.forEach(function(it) { maxV = Math.max(maxV, Number(it.value || 0)); });
-      if (maxV <= 0) maxV = 10;
-      maxV = maxV * 1.15;
-
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
-      items.forEach(function(it, idx) {
-        const y = padT + idx * rowH;
-        const val = Number(it.value || 0);
-        const bw = Math.max(4, (val / maxV) * plotW);
-        const barColor = it.color || (thresholdVal && val > thresholdVal ? "#DC2626" : "#4F46E5");
-        const clickAttr = clickFnName && it.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
-        svg += '<g' + clickAttr + '>' +
-          '<text x="' + (padL - 10) + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(it.label) + '</text>' +
-          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="4" fill="#F1F5F9" />' +
-          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="18" rx="4" fill="' + barColor + '">' +
-            '<title>' + escapeHtml(it.label) + ': ' + val + (unitLabel || "") + '</title></rect>' +
-          '<text x="' + (padL + bw + 8).toFixed(1) + '" y="' + (y + 17) + '" font-size="12" font-weight="600" fill="#0F172A">' + val + (unitLabel || "") + '</text>' +
-        '</g>';
-      });
-      if (thresholdVal && thresholdVal > 0) {
-        const tx = padL + (thresholdVal / maxV) * plotW;
-        svg += '<line x1="' + tx.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (h - padB) + '" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />' +
-               '<text x="' + tx.toFixed(1) + '" y="' + (padT - 6) + '" text-anchor="middle" font-size="10.5" fill="#D97706" font-weight="600">上限 ' + thresholdVal + (unitLabel || "") + '</text>';
-      }
-      svg += '</svg></div>';
-      return svg;
-    }
-
-    // 原生 SVG 转化漏斗图
-    function renderSvgFunnelChart(steps, clickFnName) {
-      if (!steps || steps.length === 0) return "";
-      const maxVal = Math.max.apply(null, steps.map(function(s) { return Number(s.value || 0); })) || 1;
-      const w = 520, rowH = 34, padL = 104, padR = 64, padT = 10;
-      const h = padT + steps.length * rowH + 8;
-      const plotW = w - padL - padR;
-
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
-      steps.forEach(function(st, idx) {
-        const y = padT + idx * rowH;
-        const val = Number(st.value || 0);
-        const ratio = val / maxVal;
-        const bw = Math.max(12, ratio * plotW);
-        const x = padL + (plotW - bw) / 2;
-        const clickAttr = clickFnName && st.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
-        svg += '<g' + clickAttr + '>' +
-          '<text x="' + (padL - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(st.label) + '</text>' +
-          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || "#4F46E5") + '">' +
-            '<title>' + escapeHtml(st.label) + ': ' + val + '</title></rect>' +
-          '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + (ratio * 100).toFixed(1) + '%)</text>' +
-        '</g>';
-      });
-      svg += '</svg></div>';
-      return svg;
-    }
-
-    // 原生 SVG 迷你趋势线 (KPI Sparkline)
-    function renderSvgSparkline(values, color) {
-      if (!values || values.length < 2) return "";
-      const w = 78, h = 28, pad = 3;
-      const minV = Math.min.apply(null, values);
-      const maxV = Math.max.apply(null, values);
-      const span = Math.max(1, maxV - minV);
-      const pts = values.map(function(v, i) {
-        const x = pad + (i * (w - pad * 2)) / (values.length - 1);
-        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
-        return x.toFixed(1) + "," + y.toFixed(1);
-      }).join(" ");
-      return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:78px;height:28px;flex-shrink:0">' +
-        '<polyline fill="none" stroke="' + (color || "#4F46E5") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
-      '</svg>';
     }
 
     // 通用分页器组件
@@ -2040,7 +1919,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       // 计算通用 4 张 KPI（内嵌 Sparkline，无装饰性胶囊）
       const kpis = schema.kpis || [];
-      const sparkColors = ["#4F46E5", "#16A34A", "#D97706", "#0284C7"];
+      const sparkColors = [getThemePrimary(), "#15803D", "#B45309", "#0369A1"];
       let html = '<div class="kpi-grid">';
       kpis.forEach(function(k, kIdx) {
         let sum = 0;
@@ -2068,7 +1947,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const st = r.status || "处理中";
         statusCounts[st] = (statusCounts[st] || 0) + 1;
       });
-      const palette = ["#16A34A", "#4F46E5", "#D97706", "#DC2626", "#0284C7"];
+      const palette = ["#15803D", getThemePrimary(), "#B45309", "#B91C1C", "#0369A1"];
       const donutSegments = Object.keys(statusCounts).map(function(st, i) {
         return { label: st, value: statusCounts[st], color: palette[i % palette.length], filterKey: st };
       });
@@ -2234,7 +2113,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div class="kpi-label"><span>在管委案本金总额</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num">' + formatMoney(principalSum) + '</div>' +
-            renderSvgSparkline([168, 174, 182, 191, 196, Math.round(principalSum / 10000)], "#4F46E5") +
+            renderSvgSparkline([168, 174, 182, 191, 196, Math.round(principalSum / 10000)], getThemePrimary()) +
           '</div>' +
           '<div class="kpi-sub"><span>' + cases.length + ' 户在管 · 总额 ' + formatWan(totalDebtSum) + '</span></div>' +
         '</div>' +
@@ -2535,7 +2414,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       const funnelSteps = [
-        { label: "原始导入总行数", value: totalSum, color: "#4F46E5", filterKey: "ALL" },
+        { label: "原始导入总行数", value: totalSum, color: getThemePrimary(), filterKey: "ALL" },
         { label: "去重后有效行", value: validSum, color: "#0284C7", filterKey: "ALL" },
         { label: "主键去重拦截", value: dupSum, color: "#D97706", filterKey: "ALL" },
         { label: "冲突/缺失待审", value: confSum, color: "#DC2626", filterKey: "业务员日常跟进资料" }
@@ -2559,7 +2438,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       html += '<div class="filter-row">' +
         '<div class="segmented">';
       channels.forEach(function(ch) {
-        const label = ch === "ALL" ? "全部 (" + batches.length + ")" : ch.slice(0, 6);
+        const label = ch === "ALL" ? "全部 (" + batches.length + ")" : ch.split(/[（(]/)[0];
         html += '<button class="segmented-btn ' + (appState.ingestionChannelFilter === ch ? "active" : "") + '" onclick="setIngestionChannelFilter(\'' + ch + '\')">' + escapeHtml(label) + '</button>';
       });
       html += '</div>' +
@@ -2632,7 +2511,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!b.anomalies || b.anomalies.length === 0) {
         anomalyRows = '<div class="cell-muted">当前批次未检测到跨渠道字段冲突或关键要素缺失。</div>';
       } else {
-        anomalyRows = '<table class="data-table"><thead><tr><th>定位行</th><th>债务人</th><th>异常类型</th><th>原始冲突值</th><th>人工纠偏确认值</th><th>状态</th></tr></thead><tbody>';
+        anomalyRows = '<div class="table-wrap"><table class="data-table"><thead><tr><th>定位行</th><th>债务人</th><th>异常类型</th><th>原始冲突值</th><th>人工纠偏确认值</th><th>状态</th></tr></thead><tbody>';
         b.anomalies.forEach(function(a, idx) {
           const curFix = a.resolved_value || a.suggested_fix;
           anomalyRows += '<tr>' +
@@ -2640,11 +2519,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<td><strong>' + escapeHtml(a.debtor_name) + '</strong></td>' +
             '<td><span class="badge badge-warning">' + escapeHtml(a.issue_type) + '</span></td>' +
             '<td style="max-width:200px">' + escapeHtml(a.raw_value) + '</td>' +
-            '<td><input type="text" class="text-input" style="min-width:190px;padding:4px 8px;font-size:var(--text-sm)" id="anomalyFix_' + idx + '" value="' + escapeHtml(curFix) + '" /></td>' +
+            '<td><input type="text" class="text-input" style="min-width:160px;padding:4px 8px;font-size:var(--text-sm)" id="anomalyFix_' + idx + '" value="' + escapeHtml(curFix) + '" /></td>' +
             '<td><span class="badge ' + (a.resolution_status === "已确认修正" ? "badge-success" : "badge-warning") + '">' + escapeHtml(a.resolution_status) + '</span></td>' +
           '</tr>';
         });
-        anomalyRows += '</tbody></table>';
+        anomalyRows += '</tbody></table></div>';
       }
 
       const rawExcerptHtml = b.raw_source_excerpt
@@ -2894,7 +2773,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return {
           label: col.name + " (" + col.specialty_stage + ")",
           value: simCases,
-          color: simCases > effectiveCap ? "#DC2626" : "#4F46E5"
+          color: simCases > effectiveCap ? "#B91C1C" : getThemePrimary()
         };
       });
 
@@ -3026,7 +2905,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const riskBars = [
         { label: "高危拦截", value: riskMap["高危"] || 0, color: "#DC2626" },
         { label: "中危提示", value: riskMap["中危"] || 0, color: "#D97706" },
-        { label: "低危抽检", value: riskMap["低危提示"] || 0, color: "#4F46E5" }
+        { label: "低危抽检", value: riskMap["低危提示"] || 0, color: getThemePrimary() }
       ];
 
       let html = '<div class="chart-grid-2">' +
@@ -3228,7 +3107,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       const catCounts = {};
       recons.forEach(function(r) { catCounts[r.category] = (catCounts[r.category] || 0) + 1; });
-      const catPalette = ["#DC2626", "#D97706", "#4F46E5", "#0284C7", "#16A34A"];
+      const catPalette = ["#B91C1C", "#B45309", getThemePrimary(), "#0369A1", "#15803D"];
       const reconDonut = Object.keys(catCounts).map(function(cat, i) {
         return { label: cat, value: catCounts[cat], color: catPalette[i % catPalette.length], filterKey: cat };
       });
@@ -3441,7 +3320,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const useCal = appState.reportCaliberOverride === "project_default" ? rp.caliber_code : appState.reportCaliberOverride;
         const denom = useCal === "total_amount_ratio" ? rp.total_debt_sum : rp.principal_sum;
         const rVal = denom > 0 ? Math.round((rp.confirmed_repaid_sum / denom) * 1000) / 10 : 0;
-        return { label: rp.project_name.split("·")[0], value: rVal, color: "#4F46E5" };
+        return { label: rp.project_name.split("·")[0], value: rVal, color: getThemePrimary() };
       });
       const preCnt = reports.filter(function(r) { return r.stage_status.indexOf("过程") !== -1; }).length;
       const finCnt = reports.length - preCnt;
@@ -3727,7 +3606,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         { label: "未命中/无历史记录", value: unmatchTotal, color: "#64748B" }
       ];
       const ddBars = tasks.map(function(dd) {
-        return { label: dd.dd_id, value: Number(dd.sample_count || 0), color: "#4F46E5" };
+        return { label: dd.dd_id, value: Number(dd.sample_count || 0), color: getThemePrimary() };
       });
 
       let html = '<div class="chart-grid-2">' +
@@ -3782,7 +3661,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (cands.length > 0) {
         conflictHtml = '<div class="drawer-section"><div class="drawer-section-title">多候选冲突逐户核对</div>';
         cands.forEach(function(cf) {
-          conflictHtml += '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#F8FAFC">' +
+          conflictHtml += '<div style="padding:12px 0;border-bottom:1px solid var(--border)">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
               '<strong>' + escapeHtml(cf.sample_debtor) + '（' + escapeHtml(cf.sample_city) + ' · ' + formatMoney(cf.sample_principal) + '）</strong>' +
               '<span class="badge ' + (cf.resolution === "待核实" ? "badge-warning" : "badge-success") + '">' + escapeHtml(cf.resolution) + '</span>' +
@@ -3790,7 +3669,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<div class="cell-muted" style="margin-bottom:4px">候选 A：' + escapeHtml(cf.candidate_a) + '</div>' +
             '<div class="cell-muted" style="margin-bottom:8px">候选 B：' + escapeHtml(cf.candidate_b) + '</div>' +
             (hasPermission("dd_evaluate") && cf.resolution === "待核实"
-              ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
                   '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选A\')">匹配候选 A</button>' +
                   '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选B\')">匹配候选 B</button>' +
                   '<button class="btn btn-xs" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'判定均不匹配(留空)\')">均不匹配(留空)</button>' +
