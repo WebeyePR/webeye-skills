@@ -589,11 +589,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .card-title::before {
       content: "";
-      width: 3.5px;
-      height: 15px;
+      width: 3px;
+      height: 14px;
       border-radius: 999px;
-      background: var(--primary);
+      background: var(--border-strong);
       flex-shrink: 0;
+    }
+
+    .visual-stage .card-title::before {
+      background: var(--primary);
     }
 
     .card-subtitle {
@@ -1072,9 +1076,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       width: 7px;
       height: 7px;
       border-radius: 50%;
+      background: #CBD5E1;
+      flex-shrink: 0;
+    }
+
+    .stage-node-dot.focus {
       background: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-light);
-      flex-shrink: 0;
+    }
+
+    .stage-node-dot.warn {
+      background: var(--warning);
+      box-shadow: 0 0 0 3px var(--warning-bg);
     }
 
     .stage-node-val {
@@ -1848,13 +1861,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:245px;display:block">' +
         '<defs>' +
-          '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="0.95"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0.65"/></linearGradient>' +
-          '<linearGradient id="' + gradGreenId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94A3B8" stop-opacity="0.88"/><stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.65"/></linearGradient>' +
+          '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="0.82"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0.52"/></linearGradient>' +
+          '<linearGradient id="' + gradGreenId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.9"/><stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.7"/></linearGradient>' +
         '</defs>';
-      // 图例（同色系主色 + 冷石板灰，消除红绿灯高饱和撞色）
-      svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="' + primaryColor + '" />' +
+      // 图例（柔雾主色 + 极浅冷灰，克制不刺眼）
+      svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="' + primaryColor + '" fill-opacity="0.82" />' +
              '<text x="' + (padL + 15) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelA) + '</text>' +
-             '<rect x="' + (padL + 145) + '" y="6" width="10" height="10" rx="2" fill="#94A3B8" />' +
+             '<rect x="' + (padL + 145) + '" y="6" width="10" height="10" rx="2" fill="#CBD5E1" />' +
              '<text x="' + (padL + 160) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelB) + '</text>';
 
       // 横向网格线
@@ -1898,7 +1911,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
       if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
       const primaryColor = getThemePrimary();
-      const size = 190, cx = 95, cy = 95, r = 68, strokeW = 24;
+      const size = 184, cx = 92, cy = 92, r = 68, strokeW = 16;
       const circumference = 2 * Math.PI * r;
       let offset = 0;
 
@@ -2646,12 +2659,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<span class="cell-muted">点击任意环节节点下钻处理</span>' +
         '</div>' +
         '<svg class="stage-connector" viewBox="0 0 1000 22" preserveAspectRatio="none">' +
-          '<line x1="100" y1="11" x2="900" y2="11" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5" />' +
-          '<circle cx="100" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
-          '<circle cx="300" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
-          '<circle cx="500" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
-          '<circle cx="700" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
-          '<circle cx="900" cy="11" r="4" fill="#64748B" />' +
+          '<line x1="100" y1="11" x2="900" y2="11" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="5 5" />' +
+          '<circle cx="100" cy="11" r="3" fill="#CBD5E1" />' +
+          '<circle cx="300" cy="11" r="3" fill="#CBD5E1" />' +
+          '<circle cx="500" cy="11" r="3" fill="' + (blockedCaseCount + pendingCompCount > 0 ? "#B45309" : "#CBD5E1") + '" />' +
+          '<circle cx="700" cy="11" r="3" fill="#CBD5E1" />' +
+          '<circle cx="900" cy="11" r="3" fill="' + (pendingReconCount > 0 ? getThemePrimary() : "#CBD5E1") + '" />' +
         '</svg>' +
         '<div class="visual-stage-nodes">' +
           '<button class="stage-node-card" onclick="switchModule(\'ingestion\')">' +
@@ -2665,7 +2678,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<div class="stage-node-meta">前导零与字段自动纠偏</div>' +
           '</button>' +
           '<button class="stage-node-card" onclick="switchModule(\'assignment\')">' +
-            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>准入与合规</span></div>' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot ' + (blockedCaseCount + pendingCompCount > 0 ? 'warn' : '') + '"></span>准入与合规</span></div>' +
             '<div class="stage-node-val num">' + passCnt + ' / ' + cases.length + ' 户</div>' +
             '<div class="stage-node-meta">阻断 ' + blockedCaseCount + ' · 合规待核 ' + pendingCompCount + '</div>' +
           '</button>' +
@@ -2675,20 +2688,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<div class="stage-node-meta">' + (d.projects || []).length + ' 个甲方专案在管</div>' +
           '</button>' +
           '<button class="stage-node-card" onclick="switchModule(\'reconciliation\')">' +
-            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot" style="background:#64748B"></span>对账与发布</span></div>' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot ' + (pendingReconCount > 0 ? 'focus' : '') + '"></span>对账与发布</span></div>' +
             '<div class="stage-node-val num">' + reportsCount + ' 份报表</div>' +
             '<div class="stage-node-meta">待裁定差异 ' + pendingReconCount + ' 笔</div>' +
           '</button>' +
         '</div>' +
       '</section>';
 
-      // 渲染 4 项同色系克制 KPI 指标带（告别高饱和多色块）
+      // 渲染 4 项极简聚焦 KPI 指标带（墨黑主数字 + 柔灰 Sparkline，仅核心北极星保留主色强调）
       html += '<div class="kpi-grid">' +
         '<div class="kpi-card">' +
           '<div class="kpi-label"><span>在管委案本金总额</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num">' + formatMoney(principalSum) + '</div>' +
-            renderSvgSparkline([168, 174, 182, 191, 196, Math.round(principalSum / 10000)], getThemePrimary()) +
+            renderSvgSparkline([168, 174, 182, 191, 196, Math.round(principalSum / 10000)], "#94A3B8") +
           '</div>' +
           '<div class="kpi-sub"><span>' + cases.length + ' 户在管 · 总额 ' + formatWan(totalDebtSum) + '</span></div>' +
         '</div>' +
@@ -2696,7 +2709,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div class="kpi-label"><span>已对账确认实收回款</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num" style="color:var(--primary)">' + formatMoney(repaidSum) + '</div>' +
-            renderSvgSparkline([28, 34, 39, 44, 49, Math.round(repaidSum / 10000)], "#64748B") +
+            renderSvgSparkline([28, 34, 39, 44, 49, Math.round(repaidSum / 10000)], getThemePrimary()) +
           '</div>' +
           '<div class="kpi-sub"><span>本金口径 ' + principalRate + '% · 待对账 ' + formatWan(pendingRepaidSum) + '</span></div>' +
         '</div>' +
@@ -2704,25 +2717,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div class="kpi-label"><span>多源入库记录总量</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num">' + totalIngestedRows.toLocaleString("zh-CN") + '</div>' +
-            renderSvgSparkline([820, 1450, 2100, 2950, 3680, totalIngestedRows], getThemePrimary()) +
+            renderSvgSparkline([820, 1450, 2100, 2950, 3680, totalIngestedRows], "#94A3B8") +
           '</div>' +
           '<div class="kpi-sub"><span>' + batches.length + ' 个批次 · 修复前导零 ' + totalZeroFixed + ' 处</span></div>' +
         '</div>' +
         '<div class="kpi-card">' +
           '<div class="kpi-label"><span>待核查与风险事项</span></div>' +
           '<div class="kpi-top-row">' +
-            '<div class="kpi-value num" style="color:' + (pendingReconCount + pendingCompCount + openRiskCount > 0 ? 'var(--warning)' : 'var(--text-main)') + '">' + (pendingReconCount + pendingCompCount + openRiskCount) + ' 项</div>' +
+            '<div class="kpi-value num">' + (pendingReconCount + pendingCompCount + openRiskCount) + ' 项</div>' +
             renderSvgSparkline([16, 14, 15, 12, 11, pendingReconCount + pendingCompCount + openRiskCount], "#94A3B8") +
           '</div>' +
           '<div class="kpi-sub"><span>对账 ' + pendingReconCount + ' · 合规 ' + pendingCompCount + ' · 风险 ' + openRiskCount + '</span></div>' +
         '</div>' +
       '</div>';
 
-      // 中部非对称 Bento 可视化：同色系主柱图 + 单色阶准入环形图
+      // 中部非对称 Bento 可视化：柔雾主柱图 + 轻盈单色阶准入环形图
       const donutSegments = [
         { label: "准入通过", value: passCnt, color: getThemePrimary(), filterKey: "ALL" },
-        { label: "待人工确认", value: pendingAdmCnt, color: "#64748B", filterKey: "PENDING_RECON" },
-        { label: "硬性阻断", value: blockedCaseCount, color: "#CBD5E1", filterKey: "BLOCKED" }
+        { label: "待人工确认", value: pendingAdmCnt, color: "#94A3B8", filterKey: "PENDING_RECON" },
+        { label: "硬性阻断", value: blockedCaseCount, color: "#E2E8F0", filterKey: "BLOCKED" }
       ];
 
       html += '<div class="chart-grid-bento">' +
@@ -4806,7 +4819,7 @@ def scaffold_demo(
 
     # 按业务行业注入差异化视觉主题令牌（避免所有行业千篇一律单一靛蓝）
     industry_themes = {
-        "collection-datacenter": ("#1E40AF", "#1E3A8A", "#EFF6FF"),
+        "collection-datacenter": ("#2563EB", "#1D4ED8", "#EFF6FF"),
         "ecommerce": ("#4F46E5", "#4338CA", "#EEF2FF"),
         "cloud-finops": ("#0284C7", "#0369A1", "#E0F2FE"),
         "gaming": ("#7C3AED", "#6D28D9", "#F5F3FF"),
