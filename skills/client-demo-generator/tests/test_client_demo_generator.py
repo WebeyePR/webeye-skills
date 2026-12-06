@@ -147,6 +147,44 @@ class TestClientDemoGeneratorV3(unittest.TestCase):
             handler_check = next(r for r in results if "事件函数绑定" in r["check"])
             self.assertFalse(handler_check["passed"])
 
+    def test_audit_blocks_transition_all_and_demo_bar_noise(self) -> None:
+        """验证 v4.0 门禁能够拦截 transition: all 与暴露演示身份的条幅文案"""
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "v4-noise-demo"
+            scaffold_demo(
+                client_name="测试客户",
+                industry="collection-datacenter",
+                rows=28,
+                output_dir=out_dir,
+            )
+            index_path = out_dir / "index.html"
+            original = index_path.read_text(encoding="utf-8")
+            patched = original.replace("</style>", ".bad { transition: all 0.2s; }\n</style>").replace(
+                "</body>", "<div>数据实时联动已开启</div></body>"
+            )
+            index_path.write_text(patched, encoding="utf-8")
+
+            passed, results = audit_demo_directory(out_dir)
+            self.assertFalse(passed)
+            css_check = next(r for r in results if "CSS 动效洁癖校验" in r["check"])
+            noise_check = next(r for r in results if "Zero-Noise" in r["check"])
+            self.assertFalse(css_check["passed"])
+            self.assertFalse(noise_check["passed"])
+
+    def test_scaffold_and_audit_ecommerce_v4(self) -> None:
+        """验证通用行业 ecommerce Demo 同样 100% 通过 v4.0 多图渲染与列数上限门禁"""
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "ecommerce-v4-demo"
+            scaffold_demo(
+                client_name="某跨境电商平台",
+                industry="ecommerce",
+                rows=24,
+                output_dir=out_dir,
+            )
+            passed, results = audit_demo_directory(out_dir)
+            failed_items = [r for r in results if not r["passed"]]
+            self.assertTrue(passed, f"电商 Demo 审计未通过项: {failed_items}")
+
 
 if __name__ == "__main__":
     unittest.main()

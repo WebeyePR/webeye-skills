@@ -35,6 +35,9 @@ FORBIDDEN_NOISE_PATTERNS = [
     (r"lorem\s+ipsum", "英文占位符假数据"),
     (r"\bTODO\b", "未完成代码标记 TODO"),
     (r"\bFIXME\b", "未修复代码标记 FIXME"),
+    (r"数据实时联动已开启", "自我表扬式演示条幅噪音"),
+    (r"重置演示数据", "暴露演示身份的按钮文案噪音"),
+    (r"实时联动演示", "暴露演示身份的说明文案噪音"),
 ]
 
 LEGACY_NOISE_FILES = [
@@ -149,8 +152,16 @@ vm.runInContext(`
 loadInitialState();
 if ("${industry}" === "collection-datacenter") {
   const htmlOverview = renderOverviewModule();
-  if (!htmlOverview.includes("<svg") || !htmlOverview.includes("pagination-bar")) {
-    throw new Error("总览视图缺失 SVG 图表或分页组件");
+  const svgCount = htmlOverview.split("<svg").length - 1;
+  if (svgCount < 2 || !htmlOverview.includes("pagination-bar")) {
+    throw new Error("总览视图 SVG 图表数量不足 2 个或缺失分页组件 (当前 SVG: " + svgCount + ")");
+  }
+  const thMatch = htmlOverview.match(new RegExp("<thead><tr>(.*?)</tr></thead>"));
+  if (thMatch) {
+    const thCount = thMatch[1].split("<th").length - 1;
+    if (thCount > 7) {
+      throw new Error("总览主表列数超过 7 列上限 (当前: " + thCount + " 列)");
+    }
   }
   const beforeCases = appState.data.cases.length;
   approveBatchIngestion("BAT-20261025-02");
@@ -173,8 +184,16 @@ if ("${industry}" === "collection-datacenter") {
   }
 } else {
   const htmlGen = renderGenericIndustryModule();
-  if (!htmlGen.includes("<svg") || !htmlGen.includes("pagination-bar")) {
-    throw new Error("通用行业视图缺失 SVG 图表或分页组件");
+  const svgCount = htmlGen.split("<svg").length - 1;
+  if (svgCount < 2 || !htmlGen.includes("pagination-bar")) {
+    throw new Error("通用行业视图 SVG 图表数量不足 2 个或缺失分页组件 (当前 SVG: " + svgCount + ")");
+  }
+  const thMatch = htmlGen.match(new RegExp("<thead><tr>(.*?)</tr></thead>"));
+  if (thMatch) {
+    const thCount = thMatch[1].split("<th").length - 1;
+    if (thCount > 7) {
+      throw new Error("通用行业主表列数超过 7 列上限 (当前: " + thCount + " 列)");
+    }
   }
   const target = appState.data.records.find(r => String(r.status).indexOf("已") !== 0);
   if (target) {
@@ -372,7 +391,20 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
             "所有业务单据正确关联条线主键且数值合法" if (fk_ok and math_ok) else "存在外键孤儿记录或非法负数",
         )
 
-    # 7. Node.js 沙箱运行时真联动探针
+    # 7. CSS 动效洁癖与规范校验 (v4.0)
+    styles = re.findall(r"<style(?:\s+[^>]*)?>(.*?)</style>", html_text, flags=re.DOTALL | re.IGNORECASE)
+    style_code = "\n".join(styles)
+    has_transition_all = bool(re.search(r"transition\s*:\s*all\b", style_code, flags=re.IGNORECASE))
+    has_reduced_motion = bool(re.search(r"prefers-reduced-motion\s*:\s*reduce", style_code, flags=re.IGNORECASE))
+    record(
+        "CSS 动效洁癖校验 (禁止 transition: all 且支持 prefers-reduced-motion)",
+        (not has_transition_all) and has_reduced_motion,
+        "CSS 仅使用显式属性过渡且包含 prefers-reduced-motion 降级"
+        if ((not has_transition_all) and has_reduced_motion)
+        else "存在 transition: all 或缺失 prefers-reduced-motion 媒体查询",
+    )
+
+    # 8. Node.js 沙箱运行时真联动探针
     rt_ok, rt_msg = _check_runtime_linkage(html_text, js_path, industry)
     record("前端状态机真联动运行时探针", rt_ok, rt_msg)
 
@@ -381,7 +413,7 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="审计客户业务系统 Web Demo 质量 (v3.0.0)")
+    parser = argparse.ArgumentParser(description="审计客户业务系统 Web Demo 质量 (v4.0.0)")
     parser.add_argument("demo_dir", help="待审计的 Web Demo 目录路径")
     args = parser.parse_args()
 
