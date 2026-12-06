@@ -44,9 +44,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       --text-main: #0F172A;
       --text-secondary: #475569;
       --text-muted: #64748B;
-      --primary: #4F46E5;
-      --primary-hover: #4338CA;
-      --primary-light: #EEF2FF;
+      --primary: __PRIMARY_COLOR__;
+      --primary-hover: __PRIMARY_HOVER__;
+      --primary-light: __PRIMARY_LIGHT__;
       --success: #16A34A;
       --success-bg: #DCFCE7;
       --warning: #D97706;
@@ -126,13 +126,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       align-items: center;
       justify-content: center;
       font-weight: 700;
-      font-size: 15px;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+      font-size: var(--text-body);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
       flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: 15px;
+      font-size: var(--text-body);
       font-weight: 700;
       color: var(--text-main);
       letter-spacing: -0.02em;
@@ -199,6 +199,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--text-muted);
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .nav-badge:empty {
+      display: none;
     }
 
     .nav-item.active .nav-badge {
@@ -464,9 +468,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .btn-xs {
-      height: 27px;
-      padding: 0 9px;
-      font-size: 12px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: var(--text-sm);
       border-radius: 5px;
     }
 
@@ -475,39 +479,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 20px 24px 36px;
       max-width: 1600px;
       width: 100%;
-    }
-
-    /* 权限与当前项目上下文提示条 */
-    .context-strip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 16px;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: var(--shadow-xs);
-      font-size: 12.5px;
-    }
-
-    .context-strip-left {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .context-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-secondary);
-    }
-
-    .context-item strong {
-      color: var(--text-main);
     }
 
     /* KPI 指标卡片网格 */
@@ -816,9 +787,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .drawer-title {
-      font-size: 15.5px;
+      font-size: var(--text-heading);
       font-weight: 700;
       color: var(--text-main);
+      letter-spacing: -0.02em;
     }
 
     .drawer-body {
@@ -971,7 +943,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px 14px;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       line-height: 1.65;
       color: var(--text-secondary);
     }
@@ -1048,6 +1020,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .grid-2, .chart-grid-2, .source-compare-box {
         grid-template-columns: 1fr;
+      }
+      .topbar {
+        height: auto;
+        min-height: 58px;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .topbar-left {
+        flex-wrap: wrap;
+        width: 100%;
+      }
+      .topbar-right {
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .search-input {
+        flex: 1;
+        min-width: 140px;
+        width: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .workspace-body {
+        padding: 14px 12px 28px;
+      }
+      .kpi-grid, .collector-grid, .kv-grid {
+        grid-template-columns: 1fr;
+      }
+      .select-input, .text-input {
+        max-width: 100%;
+      }
+      .drawer-panel {
+        width: 100vw;
+        max-width: 100vw;
+      }
+      .pagination-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
       }
     }
   </style>
@@ -1156,12 +1169,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const SCHEMA_VERSION = "3.1.0";
 
     const COLLECTION_MODULES = [
-      { key: "overview", label: "工作台总览", icon: "📊", title: "工作台总览", badgeId: "badgeOverview", badgeDefault: "总览" },
+      { key: "overview", label: "工作台总览", icon: "📊", title: "工作台总览" },
       { key: "ingestion", label: "多源资料入库与清洗", icon: "📥", title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
       { key: "assignment", label: "准入分案与合规复核", icon: "⚖️", title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
       { key: "reconciliation", label: "对账核算与风险跟进", icon: "🧾", title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
       { key: "reports", label: "经营报表与发布中心", icon: "📈", title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
-      { key: "archive", label: "历史留存、尽调与配置", icon: "🗄️", title: "历史数据留存、尽调匹配与规则配置", badgeId: "badgeArchive", badgeDefault: "配置" }
+      { key: "archive", label: "历史留存、尽调与配置", icon: "🗄️", title: "历史数据留存、尽调匹配与规则配置" }
     ];
 
     let appState = {
@@ -1729,7 +1742,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return '<div class="pagination-bar">' +
         '<div class="num">显示第 ' + startIdx + ' - ' + endIdx + ' 条，共 <strong>' + totalItems + '</strong> 条（第 ' + safePage + ' / ' + totalPages + ' 页）</div>' +
         '<div class="pagination-controls">' +
-          '<select class="select-input" style="padding:4px 8px;font-size:12px" onchange="changeGlobalPageSize(this.value)">' +
+          '<select class="select-input" style="padding:4px 8px;font-size:var(--text-sm)" onchange="changeGlobalPageSize(this.value)">' +
             '<option value="10" ' + (pageSize === 10 ? "selected" : "") + '>10 条/页</option>' +
             '<option value="15" ' + (pageSize === 15 ? "selected" : "") + '>15 条/页</option>' +
             '<option value="30" ' + (pageSize === 30 ? "selected" : "") + '>30 条/页</option>' +
@@ -1862,10 +1875,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (bRecon) bRecon.textContent = (pendingRecon + openRisks) > 0 ? String(pendingRecon + openRisks) : "";
         const bReports = document.getElementById("badgeReports");
         if (bReports) bReports.textContent = String((d.reports || []).length);
-        const bOverview = document.getElementById("badgeOverview");
-        if (bOverview) bOverview.textContent = "";
-        const bArchive = document.getElementById("badgeArchive");
-        if (bArchive) bArchive.textContent = "";
       }
 
       const role = getCurrentRole();
@@ -2569,7 +2578,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '<td><strong>' + escapeHtml(a.debtor_name) + '</strong></td>' +
             '<td><span class="badge badge-warning">' + escapeHtml(a.issue_type) + '</span></td>' +
             '<td style="max-width:200px">' + escapeHtml(a.raw_value) + '</td>' +
-            '<td><input type="text" class="text-input" style="min-width:190px;padding:4px 8px;font-size:12px" id="anomalyFix_' + idx + '" value="' + escapeHtml(curFix) + '" /></td>' +
+            '<td><input type="text" class="text-input" style="min-width:190px;padding:4px 8px;font-size:var(--text-sm)" id="anomalyFix_' + idx + '" value="' + escapeHtml(curFix) + '" /></td>' +
             '<td><span class="badge ' + (a.resolution_status === "已确认修正" ? "badge-success" : "badge-warning") + '">' + escapeHtml(a.resolution_status) + '</span></td>' +
           '</tr>';
         });
@@ -4105,10 +4114,24 @@ def scaffold_demo(
     js_path = output_dir / "demo_data.js"
     write_outputs(payload, json_path=json_path, js_path=js_path)
 
+    # 按业务行业注入差异化视觉主题令牌（避免所有行业千篇一律单一靛蓝）
+    industry_themes = {
+        "collection-datacenter": ("#1E40AF", "#1E3A8A", "#EFF6FF"),
+        "ecommerce": ("#4F46E5", "#4338CA", "#EEF2FF"),
+        "cloud-finops": ("#0284C7", "#0369A1", "#E0F2FE"),
+        "gaming": ("#7C3AED", "#6D28D9", "#F5F3FF"),
+    }
+    primary_color, primary_hover, primary_light = industry_themes.get(
+        industry, ("#0F766E", "#115E59", "#F0FDFA")
+    )
+
     system_title = payload["meta"]["system_title"]
     html_content = (
         HTML_TEMPLATE.replace("__SYSTEM_TITLE__", system_title)
         .replace("__CLIENT_NAME__", client_name)
+        .replace("__PRIMARY_COLOR__", primary_color)
+        .replace("__PRIMARY_HOVER__", primary_hover)
+        .replace("__PRIMARY_LIGHT__", primary_light)
     )
     index_path = output_dir / "index.html"
     index_path.write_text(html_content, encoding="utf-8")
