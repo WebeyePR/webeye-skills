@@ -29,12 +29,12 @@
   /* 背景与表面层次 (Clean Apple/Linear Light Palette) */
   --bg: #F5F6F8;
   --surface: #FFFFFF;
-  --surface-subtle: #F9FAFB;
-  --surface-hover: #F3F4F6;
+  --surface-subtle: #F8FAFC;
+  --surface-hover: #F1F5F9;
   
   /* 边框与分割线 */
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
   
   /* 主品牌色 (克制的企业靛蓝) */
   --primary: #4F46E5;
@@ -42,28 +42,27 @@
   --primary-light: #EEF2FF;
   
   /* 语义状态色 (严格按业务含义着色) */
-  --success: #059669;
-  --success-bg: #ECFDF5;
+  --success: #16A34A;
+  --success-bg: #DCFCE7;
   --warning: #D97706;
-  --warning-bg: #FFFBEB;
+  --warning-bg: #FEF3C7;
   --danger: #DC2626;
-  --danger-bg: #FEF2F2;
-  --info: #2563EB;
-  --info-bg: #EFF6FF;
+  --danger-bg: #FEE2E2;
+  --info: #0284C7;
+  --info-bg: #E0F2FE;
   
   /* 文本层级 */
-  --text-1: #111827; /* 主标题、核心数值 */
-  --text-2: #374151; /* 正文、表格内容 */
-  --text-3: #6B7280; /* 辅助说明、表头标签 */
-  --text-4: #9CA3AF; /* 占位符、禁用态 */
+  --text-main: #0F172A;      /* 主标题、核心数值 */
+  --text-secondary: #475569; /* 正文、表格内容 */
+  --text-muted: #64748B;     /* 辅助说明、表头标签 */
   
   /* 圆角与阴影 */
-  --radius-lg: 14px;
+  --radius-lg: 12px;
   --radius-md: 10px;
   --radius-sm: 6px;
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
 }
 ```
 

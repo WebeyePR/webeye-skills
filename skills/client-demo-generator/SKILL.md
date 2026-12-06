@@ -2,7 +2,7 @@
 name: client-demo-generator
 description: >
   面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。
-version: 3.0.0
+version: 3.1.0
 author: Webeye CSBU Team
 license: MIT
 alwaysActive: false
@@ -42,41 +42,40 @@ category: 业务自动化
 3. 提取客户行业真实的**资方/项目名称、核心单据字段、状态流转枚举、业务计算公式（如不同项目的回款率口径、分案负荷上限）及典型异常场景**。
 
 ### Step 2: 合成高关联真实感业务数据 (`synthesize_demo_data.py`)
-运行或扩展数据合成引擎，生成 `demo_data.js` 与 `seed_data.json`：
+支持**直接解析需求文档 (`--prd`)** 或显式指定客户与行业模板（`collection-datacenter` / `ecommerce` / `cloud-finops` / `gaming` / `custom-prd`），生成 `demo_data.js` 与 `seed_data.json`：
 ```bash
 python3 skills/client-demo-generator/scripts/synthesize_demo_data.py \
-  --client "<客户名称>" \
-  --industry <collection-datacenter|ecommerce|cloud-finops|gaming> \
+  --prd "<需求说明书.md路径>" \
   --rows 40 \
   --output-dir <目标输出目录>
 ```
-- **外键强关联**：案件/单据主表、原始入库批次、作业合规记录、两侧对账明细、风险事项与历史归档共用统一的 `project_id`、`batch_id` 与 `case_id`。
-- **预埋真实业务异常**：在入库清洗（同名异义/格式冲突）、合规文本（疑似违规话术）、两侧对账（跨期入账/重复记账/退款未冲销）中预埋 10%~15% 的待人工确认项，供现场真实点击处置。
+（也可手动指定 `--client "<客户名称>" --industry <collection-datacenter|ecommerce|cloud-finops|gaming|custom-prd>`）
+- **真联动与同源聚合**：所有报表、汇总 KPI 与图表均由明细层同源聚合计算，严禁静态割裂。
+- **预埋真实业务异常**：在入库清洗（同名异义/格式冲突）、合规文本（疑似违规话术）、两侧对账（跨期入账/重复记账/退款未冲销）及尽调多候选碰撞中预埋真实待确认项，供现场点击处置。
 
 ### Step 3: 构建清爽浅色多模块 Web 演示系统 (`scaffold_web_demo.py`)
 ```bash
 python3 skills/client-demo-generator/scripts/scaffold_web_demo.py \
-  --client "<客户名称>" \
-  --industry <collection-datacenter|ecommerce|cloud-finops|gaming> \
+  --prd "<需求说明书.md路径>" \
   --rows 40 \
   --output-dir <目标输出目录>
 ```
-生成的 `<目标输出目录>` 仅保留干净纯粹的运行资产：
-- `index.html`：零外部框架编译依赖的单页多模块 Web 业务系统。
+生成的 `<目标输出目录>` 仅保留干净纯粹的运行资产（支持 `file://` 离线双击打开）：
+- `index.html`：零外部依赖的多模块 Web 业务系统（内置原生 SVG 图表、真分页、原件对照纠偏与动态 Schema 渲染）。
 - `demo_data.js`：前端直接挂载的结构化业务数据载荷。
 - `seed_data.json`：供接口或自动化校验探针读取的 JSON 数据源。
 
-### Step 4: 执行代码纯净度与功能可用性审计 (`audit_demo_quality.py`)
+### Step 4: 执行代码纯净度与状态机真联动审计 (`audit_demo_quality.py`)
 在交付给用户前，**必须运行自动化质量探针**：
 ```bash
 python3 skills/client-demo-generator/scripts/audit_demo_quality.py <目标输出目录>
 ```
 探针将严格执行以下检查（任何一项不通过即阻断交付）：
-1. **零噪音门禁 (Zero-Noise Gate)**：扫描 `index.html` 可见文本，一旦发现 `WF01`、`WF02A`、`AC13`、`Q01`、`路演剧本`、`话术`、`商业代价转译` 等文档代号或自嗨词汇，立即报错拦截。
-2. **语法与函数绑定门禁 (JS & Handler Gate)**：使用 `node --check` 校验内联 JS 语法零错误，并静态扫描所有 `onclick="fn(...)"` 绑定的函数名，确保 100% 真实定义。
-3. **数据血缘与真实交互门禁**：验证 `seed_data.json` 数据完整性、真实 `Blob` CSV 文件导出以及带版本号的 `localStorage` 状态持久化。
+1. **零噪音门禁 (Zero-Noise Gate)**：扫描 `index.html` 与 `seed_data.json`，一旦发现 `WF01`、`WF02A`、`AC13`、`Q01`、`路演剧本`、`话术`、`商业代价转译` 等文档代号或自嗨词汇，立即报错拦截。
+2. **语法与函数绑定门禁 (JS & Handler Gate)**：使用 `node --check` 校验内联 JS 语法零错误，并静态扫描所有 `onclick`/`onchange`/`oninput` 绑定的函数名，确保 100% 真实定义。
+3. **Node.js 沙箱运行时真联动探针**：实际在 Node VM 沙箱中加载 `demo_data.js` 与前端逻辑，真实执行入库、合规、对账或通用单据核验操作，校验跨表状态联动与 SVG 图表/分页渲染结果。
 
-### Step 5: 启动本地服务预览 (`check_and_serve.sh`)
+### Step 5: 启动本地服务预览或容器部署 (`check_and_serve.sh`)
 ```bash
 bash skills/client-demo-generator/scripts/check_and_serve.sh --serve <目标输出目录>
 ```
