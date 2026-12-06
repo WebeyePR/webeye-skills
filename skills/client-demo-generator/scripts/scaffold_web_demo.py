@@ -62,8 +62,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       --text-body: 14px;
       --text-sm: 13px;
       --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-      --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+      --shadow-sm: 0 6px 22px -8px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 14px 32px -6px rgba(15, 23, 42, 0.14), 0 6px 12px -4px rgba(15, 23, 42, 0.06);
     }
 
     * {
@@ -126,16 +126,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .brand-icon {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      background: var(--primary);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
       color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 700;
       font-size: var(--text-body);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 28%, transparent);
       flex-shrink: 0;
     }
 
@@ -364,11 +365,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .page-heading {
-      font-size: var(--text-heading);
+      font-size: 20px;
       font-weight: 700;
       color: var(--text-main);
       white-space: nowrap;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
     }
 
     .control-group {
@@ -528,11 +529,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .kpi-value {
-      font-size: 22px;
+      font-size: 26px;
       font-weight: 700;
       color: var(--text-main);
       margin: 8px 0 6px;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
     }
 
     .kpi-sub {
@@ -544,14 +546,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       gap: 6px;
     }
 
-    /* 通用白底卡片（克制 1px 边框与更大内边距，消除盒套盒压迫感） */
+    /* 通用白底卡片（品牌竖条锚点 + 轻弥散双层阴影） */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-xs);
+      box-shadow: var(--shadow-sm);
       margin-bottom: 22px;
       overflow: hidden;
+      transition: border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
     }
 
     .card-header {
@@ -575,6 +582,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-weight: 600;
       letter-spacing: -0.02em;
       color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .card-title::before {
+      content: "";
+      width: 3.5px;
+      height: 15px;
+      border-radius: 999px;
+      background: var(--primary);
+      flex-shrink: 0;
     }
 
     .card-subtitle {
@@ -980,6 +999,144 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-bottom: 18px;
     }
 
+    .chart-grid-bento {
+      display: grid;
+      grid-template-columns: 1.42fr 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .module-enter {
+      animation: panelFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 毛玻璃图表浮动提示框 (Floating Tooltip) */
+    .chart-tooltip {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      display: none;
+      min-width: 150px;
+      max-width: 260px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.32);
+      color: #F8FAFC;
+      font-size: var(--text-sm);
+    }
+
+    .chart-tooltip-title {
+      color: #CBD5E1;
+      font-size: var(--text-sm);
+      margin-bottom: 3px;
+    }
+
+    .chart-tooltip-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFFFFF;
+      line-height: 1.3;
+    }
+
+    .chart-tooltip-meta {
+      color: #94A3B8;
+      font-size: var(--text-sm);
+      margin-top: 3px;
+    }
+
+    /* Cmd+K 全局快捷命令面板 */
+    .cmd-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 10vh;
+    }
+
+    .cmd-backdrop.open {
+      display: flex;
+    }
+
+    .cmd-card {
+      width: 580px;
+      max-width: calc(100vw - 28px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .cmd-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cmd-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: var(--text-body);
+      color: var(--text-main);
+    }
+
+    .cmd-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .cmd-group-label {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 6px 10px 4px;
+    }
+
+    .cmd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-main);
+      font-size: var(--text-body);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cmd-item:hover, .cmd-item.selected {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .cmd-item-sub {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
     .kpi-top-row {
       display: flex;
       align-items: flex-end;
@@ -1026,7 +1183,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .kpi-card:nth-child(n+3) {
         border-top: 1px solid var(--border);
       }
-      .grid-2, .chart-grid-2, .source-compare-box {
+      .grid-2, .chart-grid-2, .chart-grid-bento, .source-compare-box {
         grid-template-columns: 1fr;
       }
       .topbar {
@@ -1176,7 +1333,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
 
         <div class="topbar-right">
-          <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()">⬇ 导出明细 CSV</button>
+          <button class="btn" id="cmdKBtn" onclick="openCmdPalette()" title="快捷命令面板 (⌘K / Ctrl+K)" style="gap:6px;color:var(--text-secondary)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>快捷跳转</span>
+            <kbd style="font-family:inherit;font-size:var(--text-sm);color:var(--text-muted);background:var(--surface-hover);padding:0 5px;border-radius:4px;border:1px solid var(--border)">⌘K</kbd>
+          </button>
+          <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()" style="gap:6px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>导出明细 CSV</span>
+          </button>
         </div>
       </div>
 
@@ -1216,6 +1381,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <!-- 轻提示容器 -->
   <div class="toast-container" id="toastContainer"></div>
 
+  <!-- 全局毛玻璃图表 Floating Tooltip 与 Cmd+K 命令面板 -->
+  <div class="chart-tooltip" id="chartTooltip">
+    <div class="chart-tooltip-title" id="ttTitle"></div>
+    <div class="chart-tooltip-val num" id="ttVal"></div>
+    <div class="chart-tooltip-meta" id="ttMeta"></div>
+  </div>
+
+  <div class="cmd-backdrop" id="cmdPaletteBackdrop" onclick="handleBackdropClick(event, 'cmdPaletteBackdrop')">
+    <div class="cmd-card" role="dialog" aria-modal="true" aria-label="快捷命令面板">
+      <div class="cmd-input-row">
+        <span style="color:var(--text-muted);display:inline-flex">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" id="cmdPaletteInput" class="cmd-input" placeholder="输入模块名称、专案、角色、案件号或债务人快速跳转..." oninput="filterCmdPalette(this.value)" onkeydown="handleCmdInputKeydown(event)" />
+        <button class="btn btn-xs" onclick="closeCmdPalette()">ESC</button>
+      </div>
+      <div class="cmd-list" id="cmdPaletteList"></div>
+    </div>
+  </div>
+
   <!-- 引入种子数据脚本 -->
   <script src="demo_data.js"></script>
   <script>
@@ -1224,13 +1409,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // =========================================================================
     const SCHEMA_VERSION = "3.1.0";
 
+    // 统一轻量化线性 SVG 图标集（16px Lucide 风格，彻底取代系统 Emoji）
+    const ICONS = {
+      overview: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+      inbox: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>',
+      scale: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>',
+      shield: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>',
+      receipt: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>',
+      chart: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
+      archive: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+      alert: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+      file: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
+      sliders: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>',
+      search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
+    };
+
     const COLLECTION_MODULES = [
-      { key: "overview", label: "工作台", icon: "", title: "工作台总览" },
-      { key: "ingestion", label: "资料入库", icon: "", title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
-      { key: "assignment", label: "分案与合规", icon: "", title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
-      { key: "reconciliation", label: "对账与风险", icon: "", title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
-      { key: "reports", label: "经营报表", icon: "", title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
-      { key: "archive", label: "历史尽调", icon: "", title: "历史数据留存、尽调匹配与规则配置" }
+      { key: "overview", label: "工作台", icon: ICONS.overview, title: "工作台总览" },
+      { key: "ingestion", label: "资料入库", icon: ICONS.inbox, title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
+      { key: "assignment", label: "分案与合规", icon: ICONS.scale, title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
+      { key: "reconciliation", label: "对账与风险", icon: ICONS.receipt, title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
+      { key: "reports", label: "经营报表", icon: ICONS.chart, title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
+      { key: "archive", label: "历史尽调", icon: ICONS.archive, title: "历史数据留存、尽调匹配与规则配置" }
     ];
 
     let appState = {
@@ -1488,10 +1688,47 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    // 通用原生 SVG 分组柱状图（带刻度网格与数值标注，零外部依赖）
+    // 全局图表毛玻璃 Floating Tooltip 控制器（零延迟且防视口越界）
+    function showChartTooltip(evt, el) {
+      const tip = document.getElementById("chartTooltip");
+      if (!tip || !el) return;
+      const title = el.getAttribute("data-tt-title") || "";
+      const val = el.getAttribute("data-tt-val") || "";
+      const meta = el.getAttribute("data-tt-meta") || "";
+      document.getElementById("ttTitle").textContent = title;
+      document.getElementById("ttVal").textContent = val;
+      const metaEl = document.getElementById("ttMeta");
+      metaEl.textContent = meta;
+      metaEl.style.display = meta ? "block" : "none";
+      tip.style.display = "block";
+      moveChartTooltip(evt);
+    }
+
+    function moveChartTooltip(evt) {
+      const tip = document.getElementById("chartTooltip");
+      if (!tip || tip.style.display !== "block" || !evt) return;
+      const pad = 14;
+      const w = tip.offsetWidth || 180;
+      const h = tip.offsetHeight || 70;
+      let left = evt.clientX + pad;
+      let top = evt.clientY - h - 10;
+      if (left + w > window.innerWidth - 12) left = evt.clientX - w - pad;
+      if (top < 12) top = evt.clientY + pad;
+      tip.style.left = Math.max(8, left) + "px";
+      tip.style.top = Math.max(8, top) + "px";
+    }
+
+    function hideChartTooltip() {
+      const tip = document.getElementById("chartTooltip");
+      if (tip) tip.style.display = "none";
+    }
+
+    // 通用原生 SVG 分组柱状图（渐变质感 + Floating Tooltip，零外部依赖）
     function renderSvgGroupedBarChart(items, labelA, labelB, isPercent) {
       if (!items || items.length === 0) return '<div class="cell-muted">暂无可展示的对比数据</div>';
       const primaryColor = getThemePrimary();
+      const gradId = "gradBarPrimary_" + Math.random().toString(36).slice(2, 7);
+      const gradGreenId = "gradBarGreen_" + Math.random().toString(36).slice(2, 7);
       const w = 600, h = 234, padL = 48, padR = 18, padT = 28, padB = 48;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
@@ -1502,7 +1739,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (maxVal <= 0) maxVal = 10;
       maxVal = maxVal * 1.18;
 
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:245px;display:block">';
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:245px;display:block">' +
+        '<defs>' +
+          '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="1"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0.72"/></linearGradient>' +
+          '<linearGradient id="' + gradGreenId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#15803D" stop-opacity="0.95"/><stop offset="100%" stop-color="#15803D" stop-opacity="0.68"/></linearGradient>' +
+        '</defs>';
       // 图例
       svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="' + primaryColor + '" />' +
              '<text x="' + (padL + 15) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelA) + '</text>' +
@@ -1529,11 +1770,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const txtA = isPercent ? Number(it.valA || 0).toFixed(1) + "%" : (it.valA >= 10000 ? (it.valA / 10000).toFixed(1) + "w" : Number(it.valA || 0).toFixed(0));
         const txtB = isPercent ? Number(it.valB || 0).toFixed(1) + "%" : (it.valB >= 10000 ? (it.valB / 10000).toFixed(1) + "w" : Number(it.valB || 0).toFixed(0));
 
-        svg += '<rect class="svg-interactive" x="' + (cx - barW - 3).toFixed(1) + '" y="' + yA.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hA.toFixed(1) + '" rx="4" fill="' + primaryColor + '">' +
-                 '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelA) + ': ' + txtA + '</title></rect>' +
+        svg += '<rect class="svg-interactive" x="' + (cx - barW - 3).toFixed(1) + '" y="' + yA.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hA.toFixed(1) + '" rx="5" fill="url(#' + gradId + ')"' +
+                 ' data-tt-title="' + escapeHtml(it.name) + ' · ' + escapeHtml(labelA) + '" data-tt-val="' + escapeHtml(txtA) + '" data-tt-meta="' + escapeHtml(it.subLabel || "") + '"' +
+                 ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"></rect>' +
                '<text x="' + (cx - barW / 2 - 3).toFixed(1) + '" y="' + (yA - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="' + primaryColor + '" font-weight="600">' + txtA + '</text>' +
-               '<rect class="svg-interactive" x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="4" fill="#15803D">' +
-                 '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelB) + ': ' + txtB + '</title></rect>' +
+               '<rect class="svg-interactive" x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="5" fill="url(#' + gradGreenId + ')"' +
+                 ' data-tt-title="' + escapeHtml(it.name) + ' · ' + escapeHtml(labelB) + '" data-tt-val="' + escapeHtml(txtB) + '" data-tt-meta="' + escapeHtml(it.subLabel || "") + '"' +
+                 ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"></rect>' +
                '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="#15803D" font-weight="600">' + txtB + '</text>' +
                '<text x="' + cx.toFixed(1) + '" y="' + (h - 23) + '" text-anchor="middle" font-size="12" fill="#334155" font-weight="600">' + escapeHtml(it.shortName || it.name) + '</text>' +
                '<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="11.5" fill="#526075">' + escapeHtml(it.subLabel || "") + '</text>';
@@ -1543,7 +1786,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return svg;
     }
 
-    // 原生 SVG 环形占比图 (Donut Chart，支持扇区点击联动过滤)
+    // 原生 SVG 环形占比图 (Donut Chart，支持扇区点击联动过滤 + Floating Tooltip)
     function renderSvgDonutChart(segments, centerValue, centerLabel, clickFnName) {
       const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
       if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
@@ -1559,13 +1802,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       segments.forEach(function(seg) {
         const val = Number(seg.value || 0);
         if (val <= 0) return;
+        const pct = ((val / total) * 100).toFixed(1) + "%";
         const dash = (val / total) * circumference;
-        const clickAttr = clickFnName && seg.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
-        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || primaryColor) + '" stroke-width="' + strokeW + '"' +
+        const clickAttr = clickFnName && seg.filterKey ? ' onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
+        svg += '<circle class="svg-interactive" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || primaryColor) + '" stroke-width="' + strokeW + '"' +
           ' stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '"' +
           ' stroke-dashoffset="-' + offset.toFixed(2) + '"' +
-          ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' + clickAttr + '>' +
-          '<title>' + escapeHtml(seg.label) + ': ' + val + ' (' + ((val / total) * 100).toFixed(1) + '%)</title></circle>';
+          ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' +
+          ' data-tt-title="' + escapeHtml(seg.label) + '" data-tt-val="' + val + ' (' + pct + ')" data-tt-meta="' + (clickFnName && seg.filterKey ? "点击筛选下方明细" : "") + '"' +
+          ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"' + clickAttr + '></circle>';
         offset += dash;
       });
 
@@ -1589,7 +1834,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return svg;
     }
 
-    // 原生 SVG 横向条形图（支持警戒阈值虚线与点击下钻）
+    // 原生 SVG 横向条形图（支持警戒阈值虚线、点击下钻与 Floating Tooltip）
     function renderSvgHorizontalBarChart(items, thresholdVal, unitLabel, clickFnName) {
       if (!items || items.length === 0) return '<div class="cell-muted">暂无条形图数据</div>';
       const primaryColor = getThemePrimary();
@@ -1607,12 +1852,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const val = Number(it.value || 0);
         const bw = Math.max(4, (val / maxV) * plotW);
         const barColor = it.color || (thresholdVal && val > thresholdVal ? "#B91C1C" : primaryColor);
-        const clickAttr = clickFnName && it.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
-        svg += '<g' + clickAttr + '>' +
+        const clickAttr = clickFnName && it.filterKey ? ' onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
+        svg += '<g class="svg-interactive"' +
+          ' data-tt-title="' + escapeHtml(it.label) + '" data-tt-val="' + val + (unitLabel || "") + '" data-tt-meta="' + (thresholdVal ? ("警戒阈值 " + thresholdVal + (unitLabel || "")) : "") + '"' +
+          ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"' + clickAttr + '>' +
           '<text x="' + (padL - 10) + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(it.label) + '</text>' +
-          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="4" fill="#F1F5F9" />' +
-          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="18" rx="4" fill="' + barColor + '">' +
-            '<title>' + escapeHtml(it.label) + ': ' + val + (unitLabel || "") + '</title></rect>' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="5" fill="#F1F5F9" />' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="18" rx="5" fill="' + barColor + '"></rect>' +
           '<text x="' + (padL + bw + 8).toFixed(1) + '" y="' + (y + 17) + '" font-size="12" font-weight="600" fill="#0F172A">' + val + (unitLabel || "") + '</text>' +
         '</g>';
       });
@@ -1625,7 +1871,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return svg;
     }
 
-    // 原生 SVG 转化漏斗图
+    // 原生 SVG 转化漏斗图（带 Floating Tooltip）
     function renderSvgFunnelChart(steps, clickFnName) {
       if (!steps || steps.length === 0) return "";
       const primaryColor = getThemePrimary();
@@ -1641,40 +1887,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const ratio = val / maxVal;
         const bw = Math.max(12, ratio * plotW);
         const x = padL + (plotW - bw) / 2;
-        const clickAttr = clickFnName && st.filterKey ? ' class="svg-interactive" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
-        svg += '<g' + clickAttr + '>' +
+        const pctTxt = (ratio * 100).toFixed(1) + "%";
+        const clickAttr = clickFnName && st.filterKey ? ' onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
+        svg += '<g class="svg-interactive"' +
+          ' data-tt-title="' + escapeHtml(st.label) + '" data-tt-val="' + val.toLocaleString("zh-CN") + ' (' + pctTxt + ')" data-tt-meta="点击筛选对应批次状态"' +
+          ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"' + clickAttr + '>' +
           '<text x="' + (padL - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(st.label) + '</text>' +
-          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || primaryColor) + '">' +
-            '<title>' + escapeHtml(st.label) + ': ' + val + '</title></rect>' +
-          '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + (ratio * 100).toFixed(1) + '%)</text>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || primaryColor) + '"></rect>' +
+          '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + pctTxt + ')</text>' +
         '</g>';
       });
       svg += '</svg></div>';
       return svg;
     }
 
-    // 原生 SVG 迷你趋势线 (KPI Sparkline)
+    // 原生 SVG 迷你趋势线 (KPI Sparkline，带 30%->0% 面积渐变与末端亮点)
     function renderSvgSparkline(values, color) {
       if (!values || values.length < 2) return "";
-      const primaryColor = getThemePrimary();
-      const w = 78, h = 28, pad = 3;
+      const strokeColor = color || getThemePrimary();
+      const gradId = "spGrad_" + Math.random().toString(36).slice(2, 7);
+      const w = 82, h = 30, pad = 4;
       const minV = Math.min.apply(null, values);
       const maxV = Math.max.apply(null, values);
       const span = Math.max(1, maxV - minV);
-      const pts = values.map(function(v, i) {
+      const coords = values.map(function(v, i) {
         const x = pad + (i * (w - pad * 2)) / (values.length - 1);
         const y = h - pad - ((v - minV) / span) * (h - pad * 2);
-        return x.toFixed(1) + "," + y.toFixed(1);
-      }).join(" ");
-      return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:78px;height:28px;flex-shrink:0">' +
-        '<polyline fill="none" stroke="' + (color || primaryColor) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
+        return { x: x, y: y };
+      });
+      const pts = coords.map(function(c) { return c.x.toFixed(1) + "," + c.y.toFixed(1); }).join(" ");
+      const areaPts = coords[0].x.toFixed(1) + "," + (h - 2) + " " + pts + " " + coords[coords.length - 1].x.toFixed(1) + "," + (h - 2);
+      const last = coords[coords.length - 1];
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:82px;height:30px;flex-shrink:0">' +
+        '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + strokeColor + '" stop-opacity="0.28"/><stop offset="100%" stop-color="' + strokeColor + '" stop-opacity="0"/></linearGradient></defs>' +
+        '<polygon fill="url(#' + gradId + ')" points="' + areaPts + '" />' +
+        '<polyline fill="none" stroke="' + strokeColor + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
+        '<circle cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="2.8" fill="' + strokeColor + '" />' +
       '</svg>';
     }
 
-    // 通用原生 SVG 折线趋势图
+    // 通用原生 SVG 折线面积趋势图（带 32%->0% 渐变填充与 Floating Tooltip）
     function renderSvgLineChart(points, titleText) {
       if (!points || points.length === 0) return '<div class="cell-muted">暂无月度趋势数据</div>';
       const primaryColor = getThemePrimary();
+      const gradId = "areaGrad_" + Math.random().toString(36).slice(2, 7);
       const w = 640, h = 184, padL = 48, padR = 28, padT = 26, padB = 34;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
@@ -1688,7 +1944,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const hi = Math.ceil(maxV + 2);
       const span = Math.max(1, hi - lo);
 
-      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block">';
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block">' +
+        '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="0.30"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0"/></linearGradient></defs>';
       svg += '<text x="' + padL + '" y="14" font-size="12" fill="#475569" font-weight="600">' + escapeHtml(titleText) + '</text>';
       for (let g = 0; g <= 3; g++) {
         const y = padT + plotH - (plotH * g / 3);
@@ -1703,12 +1960,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return { x: x, y: y, label: p.label, value: Number(p.value) };
       });
       if (coords.length > 1) {
+        const baseY = (padT + plotH).toFixed(1);
         const dPath = coords.map(function(c, i) { return (i === 0 ? "M" : "L") + c.x.toFixed(1) + " " + c.y.toFixed(1); }).join(" ");
+        const areaPath = dPath + " L" + coords[coords.length - 1].x.toFixed(1) + " " + baseY + " L" + coords[0].x.toFixed(1) + " " + baseY + " Z";
+        svg += '<path d="' + areaPath + '" fill="url(#' + gradId + ')" />';
         svg += '<path d="' + dPath + '" fill="none" stroke="' + primaryColor + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
       }
       coords.forEach(function(c) {
-        svg += '<circle class="svg-interactive" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="' + primaryColor + '" stroke-width="2.5"><title>' + escapeHtml(c.label) + ': ' + c.value.toFixed(2) + '%</title></circle>' +
-               '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 9).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="' + primaryColor + '" font-weight="700">' + c.value.toFixed(2) + '%</text>' +
+        svg += '<circle class="svg-interactive" cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="5" fill="#FFFFFF" stroke="' + primaryColor + '" stroke-width="2.5"' +
+                 ' data-tt-title="' + escapeHtml(c.label) + '" data-tt-val="' + c.value.toFixed(2) + '%" data-tt-meta="' + escapeHtml(titleText) + '"' +
+                 ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"></circle>' +
+               '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 10).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="' + primaryColor + '" font-weight="700">' + c.value.toFixed(2) + '%</text>' +
                '<text x="' + c.x.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="11.5" fill="#475569">' + escapeHtml(c.label) + '</text>';
       });
       svg += '</svg></div>';
@@ -1755,8 +2017,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function getActiveModulesList() {
       if (isCollectionMode()) return COLLECTION_MODULES;
       const schema = (appState.data && appState.data.ui_schema) || {};
-      return (schema.modules || [{ key: "overview", label: "工作台总览" }]).map(function(m) {
-        return { key: m.key, label: m.label, icon: "", title: m.label };
+      const genIcons = [ICONS.overview, ICONS.receipt, ICONS.sliders, ICONS.archive];
+      return (schema.modules || [{ key: "overview", label: "工作台总览" }]).map(function(m, idx) {
+        return { key: m.key, label: m.label, icon: genIcons[idx % genIcons.length], title: m.label };
       });
     }
 
@@ -1967,19 +2230,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!viewport) return;
 
       if (!isCollectionMode()) {
-        viewport.innerHTML = renderGenericIndustryModule();
+        viewport.innerHTML = '<div class="module-enter">' + renderGenericIndustryModule() + '</div>';
         return;
       }
 
+      let content = "";
       switch (appState.activeModule) {
-        case "overview": viewport.innerHTML = renderOverviewModule(); break;
-        case "ingestion": viewport.innerHTML = renderIngestionModule(); break;
-        case "assignment": viewport.innerHTML = renderAssignmentModule(); break;
-        case "reconciliation": viewport.innerHTML = renderReconciliationModule(); break;
-        case "reports": viewport.innerHTML = renderReportsModule(); break;
-        case "archive": viewport.innerHTML = renderArchiveModule(); break;
-        default: viewport.innerHTML = renderOverviewModule();
+        case "overview": content = renderOverviewModule(); break;
+        case "ingestion": content = renderIngestionModule(); break;
+        case "assignment": content = renderAssignmentModule(); break;
+        case "reconciliation": content = renderReconciliationModule(); break;
+        case "reports": content = renderReportsModule(); break;
+        case "archive": content = renderArchiveModule(); break;
+        default: content = renderOverviewModule();
       }
+      viewport.innerHTML = '<div class="module-enter">' + content + '</div>';
     }
 
     // =========================================================================
@@ -2038,7 +2303,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const shortName = (allLeftSame && parts.length > 1) ? parts[1].trim() : parts[0].trim();
           return { name: p.project_name, shortName: shortName, subLabel: sub.length + " 笔", valA: vA, valB: vB };
         });
-        html += '<div class="chart-grid-2">' +
+        html += '<div class="chart-grid-bento">' +
           '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">' + escapeHtml(schema.chart_title || "各条线核心指标对比") + '</div></div>' +
             '<div class="card-body">' + renderSvgGroupedBarChart(chartItems, schema.chart_primary_label || "计划值", schema.chart_secondary_label || "完成值", false) + '</div></div>' +
           '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">单据状态分布</div></div>' +
@@ -2053,7 +2318,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const chBars = Object.keys(chMap).slice(0, 6).map(function(ch) {
           return { label: ch.slice(0, 10), value: Math.round(chMap[ch] / 1000) / 10 };
         });
-        html += '<div class="chart-grid-2">' +
+        html += '<div class="chart-grid-bento">' +
           '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">各渠道待核销/挂账金额分布 (万元)</div></div>' +
             '<div class="card-body">' + renderSvgHorizontalBarChart(chBars, 0, " 万", "") + '</div></div>' +
           '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">对账核验状态分布</div></div>' +
@@ -2279,7 +2544,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         { label: "硬性阻断", value: blockedCaseCount, color: "#DC2626", filterKey: "BLOCKED" }
       ];
 
-      html += '<div class="chart-grid-2">' +
+      html += '<div class="chart-grid-bento">' +
         '<div class="card" style="margin-bottom:0">' +
           '<div class="card-header">' +
             '<div class="card-title">各甲方专案回款率对比</div>' +
@@ -2665,8 +2930,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const rawExcerptHtml = b.raw_source_excerpt
         ? '<div class="source-compare-box">' +
-            '<div class="source-raw-panel"><strong>📄 原始文本 / 邮件 / 企微截图抽取原件：</strong><div style="margin-top:6px">' + escapeHtml(b.raw_source_excerpt) + '</div></div>' +
-            '<div class="source-raw-panel" style="background:#FFFFFF"><strong>🔧 清洗引擎自动识别结果：</strong><div style="margin-top:6px">' + escapeHtml(b.quality_note) + '</div><div class="cell-muted" style="margin-top:6px">映射规则：' + escapeHtml(b.mapping_version) + '</div></div>' +
+            '<div class="source-raw-panel"><strong style="display:inline-flex;align-items:center;gap:6px">' + ICONS.file + ' 原始文本 / 邮件 / 企微截图抽取原件</strong><div style="margin-top:6px">' + escapeHtml(b.raw_source_excerpt) + '</div></div>' +
+            '<div class="source-raw-panel" style="background:#FFFFFF"><strong style="display:inline-flex;align-items:center;gap:6px">' + ICONS.sliders + ' 清洗引擎自动识别结果</strong><div style="margin-top:6px">' + escapeHtml(b.quality_note) + '</div><div class="cell-muted" style="margin-top:6px">映射规则：' + escapeHtml(b.mapping_version) + '</div></div>' +
           '</div>'
         : '';
 
@@ -2859,8 +3124,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderAssignmentModule() {
       const subTab = appState.assignmentSubTab;
       let html = '<div class="subtab-bar">' +
-        '<button class="subtab-btn ' + (subTab === "sandbox" ? "active" : "") + '" onclick="setAssignmentSubTab(\'sandbox\')">⚖️ 案件准入校验与智能分案沙箱</button>' +
-        '<button class="subtab-btn ' + (subTab === "compliance" ? "active" : "") + '" onclick="setAssignmentSubTab(\'compliance\')">🛡️ 外呼录音转写与企微文本合规复核</button>' +
+        '<button class="subtab-btn ' + (subTab === "sandbox" ? "active" : "") + '" onclick="setAssignmentSubTab(\'sandbox\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.scale + ' 案件准入与智能分案</span></button>' +
+        '<button class="subtab-btn ' + (subTab === "compliance" ? "active" : "") + '" onclick="setAssignmentSubTab(\'compliance\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.shield + ' 作业文本合规复核</span></button>' +
       '</div>';
 
       if (subTab === "compliance") {
@@ -2923,7 +3188,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         { label: "硬性阻断", value: blockCnt, color: "#DC2626", filterKey: "硬性阻断" }
       ];
 
-      html += '<div class="chart-grid-2">' +
+      html += '<div class="chart-grid-bento">' +
         '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">坐席预演负荷分布</div></div>' +
           '<div class="card-body">' + renderSvgHorizontalBarChart(collectorBars, avgCap, " 户", null) + '</div></div>' +
         '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">准入校验结构</div></div>' +
@@ -3204,8 +3469,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderReconciliationModule() {
       const subTab = appState.reconcileSubTab;
       let html = '<div class="subtab-bar">' +
-        '<button class="subtab-btn ' + (subTab === "ledger" ? "active" : "") + '" onclick="setReconcileSubTab(\'ledger\')">🧾 甲方回款单 vs 内部催收登记双向对账</button>' +
-        '<button class="subtab-btn ' + (subTab === "risk" ? "active" : "") + '" onclick="setReconcileSubTab(\'risk\')">🚨 风险监测与闭环跟进清单</button>' +
+        '<button class="subtab-btn ' + (subTab === "ledger" ? "active" : "") + '" onclick="setReconcileSubTab(\'ledger\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.receipt + ' 双向财务对账</span></button>' +
+        '<button class="subtab-btn ' + (subTab === "risk" ? "active" : "") + '" onclick="setReconcileSubTab(\'risk\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.alert + ' 风险监测与闭环跟进</span></button>' +
       '</div>';
 
       if (subTab === "risk") {
@@ -3255,7 +3520,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return { label: cat, value: catCounts[cat], color: catPalette[i % catPalette.length], filterKey: cat };
       });
 
-      html += '<div class="chart-grid-2">' +
+      html += '<div class="chart-grid-bento">' +
         '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">甲方实收 vs 内部登记金额对比</div></div>' +
           '<div class="card-body">' + renderSvgGroupedBarChart(reconBars, "甲方实收", "内部登记", false) + '</div></div>' +
         '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">差异归因分布</div></div>' +
@@ -3615,9 +3880,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderArchiveModule() {
       const subTab = appState.archiveSubTab;
       let html = '<div class="subtab-bar">' +
-        '<button class="subtab-btn ' + (subTab === "history" ? "active" : "") + '" onclick="setArchiveSubTab(\'history\')">🗄️ 历史数据留存、口径澄清查询与同口径重算</button>' +
-        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')">🔍 尽调资料历史匹配与逐户冲突核对</button>' +
-        '<button class="subtab-btn ' + (subTab === "rules" ? "active" : "") + '" onclick="setArchiveSubTab(\'rules\')">⚙️ 新项目接入与规则版本配置</button>' +
+        '<button class="subtab-btn ' + (subTab === "history" ? "active" : "") + '" onclick="setArchiveSubTab(\'history\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.archive + ' 历史数据留存与同口径重算</span></button>' +
+        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.search + ' 尽调历史匹配与冲突核对</span></button>' +
+        '<button class="subtab-btn ' + (subTab === "rules" ? "active" : "") + '" onclick="setArchiveSubTab(\'rules\')"><span style="display:inline-flex;align-items:center;gap:6px">' + ICONS.sliders + ' 新项目接入与规则配置</span></button>' +
       '</div>';
 
       if (subTab === "duediligence") {
@@ -4092,6 +4357,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (event.target && event.target.id === backdropId) {
         if (backdropId === "detailDrawerBackdrop") closeDrawer();
         if (backdropId === "actionModalBackdrop") closeModal();
+        if (backdropId === "cmdPaletteBackdrop") closeCmdPalette();
       }
     }
 
@@ -4158,6 +4424,127 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       showToast("已恢复系统初始业务种子数据！");
     }
 
+    // =========================================================================
+    // Cmd+K 全局快捷命令面板 (支持模块跳转、专案/角色切换与单据直达)
+    // =========================================================================
+    let _cmdItems = [];
+    let _cmdSelectedIdx = 0;
+
+    function openCmdPalette() {
+      const bd = document.getElementById("cmdPaletteBackdrop");
+      const inp = document.getElementById("cmdPaletteInput");
+      if (!bd || !inp) return;
+      bd.classList.add("open");
+      inp.value = "";
+      filterCmdPalette("");
+      setTimeout(function() { inp.focus(); }, 20);
+    }
+
+    function closeCmdPalette() {
+      const bd = document.getElementById("cmdPaletteBackdrop");
+      if (bd) bd.classList.remove("open");
+    }
+
+    function filterCmdPalette(query) {
+      const q = String(query || "").trim().toLowerCase();
+      const d = appState.data || {};
+      const items = [];
+
+      getActiveModulesList().forEach(function(m) {
+        if (!q || (m.label + " " + (m.title || "")).toLowerCase().indexOf(q) !== -1) {
+          items.push({ group: "业务模块", label: m.label, sub: "切换视图", action: "module:" + m.key });
+        }
+      });
+
+      (d.projects || []).forEach(function(p) {
+        if (!q || p.project_name.toLowerCase().indexOf(q) !== -1) {
+          items.push({ group: "专案过滤", label: p.project_name, sub: "筛选专案", action: "project:" + p.project_id });
+        }
+      });
+
+      (d.roles || []).forEach(function(r) {
+        if (!q || (r.role_name + " " + (r.user_name || "")).toLowerCase().indexOf(q) !== -1) {
+          items.push({ group: "角色视角", label: (r.user_name || r.role_name) + " · " + r.role_name, sub: "切换岗位", action: "role:" + r.role_id });
+        }
+      });
+
+      if (isCollectionMode()) {
+        (d.cases || []).filter(function(c) {
+          return !q || (c.case_id + " " + c.debtor_name + " " + c.assigned_collector).toLowerCase().indexOf(q) !== -1;
+        }).slice(0, 6).forEach(function(c) {
+          items.push({ group: "案件直达", label: c.case_id + " · " + c.debtor_name, sub: formatMoney(c.principal_amount), action: "case:" + c.case_id });
+        });
+      } else {
+        (d.records || []).filter(function(r) {
+          return !q || (r.record_id + " " + r.title).toLowerCase().indexOf(q) !== -1;
+        }).slice(0, 6).forEach(function(r) {
+          items.push({ group: "单据直达", label: r.record_id + " · " + r.title, sub: formatMoney(r.metric_primary), action: "record:" + r.record_id });
+        });
+      }
+
+      _cmdItems = items;
+      _cmdSelectedIdx = 0;
+      renderCmdList();
+    }
+
+    function renderCmdList() {
+      const listEl = document.getElementById("cmdPaletteList");
+      if (!listEl) return;
+      if (_cmdItems.length === 0) {
+        listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted)">未找到匹配的模块、专案或记录</div>';
+        return;
+      }
+      let html = "";
+      let lastGroup = "";
+      _cmdItems.forEach(function(it, idx) {
+        if (it.group !== lastGroup) {
+          html += '<div class="cmd-group-label">' + escapeHtml(it.group) + '</div>';
+          lastGroup = it.group;
+        }
+        html += '<button class="cmd-item' + (idx === _cmdSelectedIdx ? " selected" : "") + '" onclick="execCmdItem(' + idx + ')">' +
+          '<span>' + escapeHtml(it.label) + '</span>' +
+          '<span class="cmd-item-sub num">' + escapeHtml(it.sub) + '</span>' +
+        '</button>';
+      });
+      listEl.innerHTML = html;
+    }
+
+    function execCmdItem(idx) {
+      const it = _cmdItems[idx];
+      if (!it) return;
+      closeCmdPalette();
+      const parts = it.action.split(":");
+      const kind = parts[0];
+      const val = parts.slice(1).join(":");
+      if (kind === "module") switchModule(val);
+      else if (kind === "project") {
+        const ps = document.getElementById("globalProjectSelect");
+        if (ps) ps.value = val;
+        handleProjectChange(val);
+      } else if (kind === "role") selectAccountRole(val);
+      else if (kind === "case") openCaseDetailDrawer(val);
+      else if (kind === "record") openGenericRecordDrawer(val);
+    }
+
+    function handleCmdInputKeydown(evt) {
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        if (_cmdItems.length > 0) {
+          _cmdSelectedIdx = (_cmdSelectedIdx + 1) % _cmdItems.length;
+          renderCmdList();
+        }
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        if (_cmdItems.length > 0) {
+          _cmdSelectedIdx = (_cmdSelectedIdx - 1 + _cmdItems.length) % _cmdItems.length;
+          renderCmdList();
+        }
+      } else if (evt.key === "Enter") {
+        evt.preventDefault();
+        execCmdItem(_cmdSelectedIdx);
+      }
+    }
+
     // 启动应用
     window.addEventListener("DOMContentLoaded", function() {
       loadInitialState();
@@ -4172,9 +4559,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           handleSearchInputDebounced(e.target.value);
         });
       }
-      // 全局 Escape 键依次关闭最顶层弹窗（Modal -> Drawer -> 账号菜单）
+      // 全局快捷键：Cmd+K / Ctrl+K 打开命令面板；Escape 依次关闭最顶层弹窗
       document.addEventListener("keydown", function(e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          const cmdBd = document.getElementById("cmdPaletteBackdrop");
+          if (cmdBd && cmdBd.classList.contains("open")) closeCmdPalette();
+          else openCmdPalette();
+          return;
+        }
         if (e.key !== "Escape") return;
+        const cmdBd = document.getElementById("cmdPaletteBackdrop");
+        if (cmdBd && cmdBd.classList.contains("open")) { closeCmdPalette(); return; }
         const mb = document.getElementById("actionModalBackdrop");
         if (mb && mb.classList.contains("open")) { closeModal(); return; }
         const db = document.getElementById("detailDrawerBackdrop");
