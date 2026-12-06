@@ -1071,6 +1071,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .account-meta {
         display: none;
       }
+      .brand-title {
+        font-size: var(--text-body);
+        max-width: 210px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .topbar-left .control-group {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+      .topbar-left .select-input, .topbar-left .search-input {
+        width: 100%;
+        max-width: 100%;
+      }
       .topbar-right {
         flex-wrap: wrap;
         justify-content: flex-start;
