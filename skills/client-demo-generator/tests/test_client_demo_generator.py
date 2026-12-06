@@ -22,14 +22,14 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from audit_demo_quality import audit_demo_directory
 from scaffold_web_demo import scaffold_demo
-from synthesize_demo_data import generate_dataset
+from synthesize_demo_data import generate_dataset, parse_prd_document
 
 
 class TestClientDemoGeneratorV3(unittest.TestCase):
-    """测试 client-demo-generator v3.0.0 核心生成与审计能力"""
+    """测试 client-demo-generator v3.1.0 核心生成、多行业泛化与运行时审计能力"""
 
     def test_generate_collection_datacenter_dataset(self) -> None:
-        """验证催收数据中心种子数据结构完整、算术自洽且无噪音"""
+        """验证催收数据中心种子数据结构完整、算术自洽且总览/报表同源"""
         payload = generate_dataset(client_name="测试企业", industry="collection-datacenter", rows=36)
         self.assertEqual(payload["meta"]["schema_version"], "3.0.0")
         self.assertGreaterEqual(len(payload["projects"]), 4)
@@ -47,8 +47,52 @@ class TestClientDemoGeneratorV3(unittest.TestCase):
             self.assertIn(case["project_id"], project_ids)
             self.assertGreaterEqual(case["total_debt_amount"], case["principal_amount"])
 
+        # 验证汇总报表与案件池同源
+        total_principal = round(sum(c["principal_amount"] for c in payload["cases"]), 2)
+        all_rpt = next(r for r in payload["reports"] if r["project_id"] == "ALL")
+        self.assertAlmostEqual(all_rpt["principal_sum"], total_principal, places=2)
+
+    def test_generate_multi_industry_and_custom_prd(self) -> None:
+        """验证 ecommerce / cloud-finops / gaming 及任意新 PRD 均能独立生成对应数据与 UI Schema"""
+        for ind in ["ecommerce", "cloud-finops", "gaming"]:
+            with tempfile.TemporaryDirectory() as tmp:
+                out_dir = Path(tmp) / f"demo-{ind}"
+                scaffold_demo(client_name="星海科技", industry=ind, rows=24, output_dir=out_dir)
+                passed, results = audit_demo_directory(out_dir)
+                failed = [r for r in results if not r["passed"]]
+                self.assertTrue(passed, f"行业 {ind} 审计失败: {failed}")
+
+        # 模拟一份完全非催收行业的全新 PRD（智慧供应链仓储）
+        with tempfile.TemporaryDirectory() as tmp:
+            prd_file = Path(tmp) / "智慧供应链仓储系统需求说明书.md"
+            prd_file.write_text(
+                "# 华东医药智慧供应链仓储系统需求说明书\n"
+                "## WF01 冷链温控入库验收\n"
+                "| 运单号 | 仓库站点 | 药品批次 | 温控状态 |\n"
+                "| --- | --- | --- | --- |\n"
+                "## 4.2 多仓库存调拨协同\n"
+                "## 4.3 供应商结算对账\n",
+                encoding="utf-8",
+            )
+            prd_info = parse_prd_document(prd_file)
+            self.assertEqual(prd_info["industry"], "custom-prd")
+            self.assertIn("冷链温控入库验收", prd_info["extracted_modules"])
+            self.assertIn("运单号", prd_info["extracted_fields"])
+
+            out_dir = Path(tmp) / "custom-demo"
+            scaffold_demo(
+                client_name=prd_info["client_name"],
+                industry=prd_info["industry"],
+                rows=20,
+                output_dir=out_dir,
+                prd_info=prd_info,
+            )
+            passed, results = audit_demo_directory(out_dir)
+            failed = [r for r in results if not r["passed"]]
+            self.assertTrue(passed, f"自定义 PRD 审计失败: {failed}")
+
     def test_scaffold_and_audit_clean_pass(self) -> None:
-        """验证生成的 Web Demo 100% 通过 9 项质量与零噪音审计"""
+        """验证生成的催收数据中心 Web Demo 100% 通过含运行时探针在内的全项审计"""
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "test-enterprise-demo"
             scaffold_demo(

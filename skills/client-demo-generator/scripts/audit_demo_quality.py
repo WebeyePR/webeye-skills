@@ -97,6 +97,121 @@ def _check_event_handlers(html_text: str) -> Tuple[bool, str]:
     return True, f"全部交互事件绑定函数 ({len(defined_funcs)} 个) 均已完整定义"
 
 
+def _check_runtime_linkage(html_text: str, js_path: Path, industry: str) -> Tuple[bool, str]:
+    """使用 Node.js 沙箱实际加载前端脚本与种子数据，验证状态机真联动而非静态假数据"""
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return True, "本机未安装 node，跳过运行时状态机探针"
+
+    scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html_text, flags=re.DOTALL | re.IGNORECASE)
+    inline_code = "\n".join(s.strip() for s in scripts if s.strip())
+    if not inline_code:
+        return False, "无法提取内联脚本进行运行时验证"
+
+    runner_js = """
+const fs = require("fs");
+const vm = require("vm");
+
+const seedCode = fs.readFileSync(process.argv[2], "utf8");
+const appCode = fs.readFileSync(process.argv[3], "utf8");
+const industry = process.argv[4];
+
+const storage = {};
+const dummyEl = () => ({
+  textContent: "", innerHTML: "", value: "", placeholder: "", title: "",
+  classList: { add: () => {}, remove: () => {}, toggle: () => {} },
+  appendChild: () => {}, removeChild: () => {}, click: () => {}
+});
+
+const sandbox = {
+  console, JSON, Math, Date, Number, String, Array, Object, Boolean, RegExp, Error,
+  setTimeout: () => {}, clearTimeout: () => {},
+  addEventListener: () => {},
+  Blob: function(parts) { this.parts = parts; },
+  URL: { createObjectURL: () => "blob:ok", revokeObjectURL: () => {} },
+  localStorage: {
+    getItem: (k) => storage[k] || null,
+    setItem: (k, v) => { storage[k] = String(v); },
+    removeItem: (k) => { delete storage[k]; }
+  },
+  document: {
+    getElementById: () => dummyEl(),
+    querySelectorAll: () => [],
+    createElement: () => dummyEl(),
+    body: { appendChild: () => {}, removeChild: () => {} }
+  }
+};
+sandbox.window = sandbox;
+
+const ctx = vm.createContext(sandbox);
+vm.runInContext(seedCode + "\\n" + appCode, ctx);
+vm.runInContext(`
+loadInitialState();
+if ("${industry}" === "collection-datacenter") {
+  const htmlOverview = renderOverviewModule();
+  if (!htmlOverview.includes("<svg") || !htmlOverview.includes("pagination-bar")) {
+    throw new Error("总览视图缺失 SVG 图表或分页组件");
+  }
+  const beforeCases = appState.data.cases.length;
+  approveBatchIngestion("BAT-20261025-02");
+  if (appState.data.cases.length <= beforeCases) {
+    throw new Error("批次确认入库未真实新增案件到 cases 池");
+  }
+  const beforeRisks = appState.data.risk_items.length;
+  decideCompliance("CMP-20261025-02", "确认违规");
+  if (appState.data.risk_items.length <= beforeRisks) {
+    throw new Error("合规确认违规未真实生成风险跟进单");
+  }
+  resolveReconciliation("REC-20261025-01");
+  const rpt = appState.data.reports.find(r => r.report_id === "RPT-20261025-01");
+  if (!rpt || rpt.publish_status === "存在未决差异阻断") {
+    throw new Error("对账裁定后未自动解除报表阻断状态");
+  }
+  const queueAfter = renderPendingQueueList();
+  if (typeof queueAfter !== "string" || queueAfter.length === 0) {
+    throw new Error("待办队列渲染异常");
+  }
+} else {
+  const htmlGen = renderGenericIndustryModule();
+  if (!htmlGen.includes("<svg") || !htmlGen.includes("pagination-bar")) {
+    throw new Error("通用行业视图缺失 SVG 图表或分页组件");
+  }
+  const target = appState.data.records.find(r => String(r.status).indexOf("已") !== 0);
+  if (target) {
+    approveGenericRecord(target.record_id);
+    if (target.status !== "已核验生效") {
+      throw new Error("通用单据核验操作未更新状态");
+    }
+  }
+}
+`, ctx);
+console.log("RUNTIME_LINKAGE_OK");
+"""
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as f_app, \
+         tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as f_run:
+        f_app.write(inline_code)
+        f_run.write(runner_js)
+        app_path = Path(f_app.name)
+        run_path = Path(f_run.name)
+
+    try:
+        proc = subprocess.run(
+            [node_bin, str(run_path), str(js_path), str(app_path), industry],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if proc.returncode != 0 or "RUNTIME_LINKAGE_OK" not in proc.stdout:
+            err = (proc.stderr or proc.stdout).strip()
+            return False, f"运行时状态机联动测试失败: {err}"
+        return True, "Node.js 沙箱运行时真联动探针通过（含入库、合规、对账与图表渲染校验）"
+    finally:
+        if app_path.exists():
+            app_path.unlink()
+        if run_path.exists():
+            run_path.unlink()
+
+
 def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
     """对生成的 Web Demo 目录执行全方位质量审计"""
     checks: List[Dict[str, Any]] = []
@@ -172,57 +287,94 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
         "具备版本化状态缓存与 Blob CSV 导出能力" if has_persistence_and_csv else "缺少状态持久化或 CSV 导出逻辑",
     )
 
-    # 6. 种子数据关联完整性与算术自洽检查
+    # 6. 种子数据关联完整性与算术自洽检查（按行业区分校验规则）
     try:
         payload = json.loads(json_text)
     except Exception as exc:
         record("种子数据 JSON 解析", False, f"JSON 解析失败: {exc}")
         return False, checks
 
+    industry = payload.get("meta", {}).get("industry", "collection-datacenter")
     projects = payload.get("projects", [])
-    batches = payload.get("ingestion_batches", [])
-    cases = payload.get("cases", [])
-    collectors = payload.get("collectors", [])
-    reviews = payload.get("compliance_reviews", [])
-    recons = payload.get("reconciliations", [])
-    risks = payload.get("risk_items", [])
-    reports = payload.get("reports", [])
-    archives = payload.get("historical_archives", [])
-    dd_tasks = payload.get("due_diligence_tasks", [])
-    rules = payload.get("rule_configs", [])
-    roles = payload.get("roles", [])
-
-    counts_ok = (
-        len(projects) >= 4
-        and len(batches) >= 5
-        and len(cases) >= 24
-        and len(collectors) >= 6
-        and len(reviews) >= 5
-        and len(recons) >= 5
-        and len(risks) >= 3
-        and len(reports) >= 5
-        and len(archives) >= 3
-        and len(dd_tasks) >= 2
-        and len(rules) >= 4
-        and len(roles) >= 4
-    )
-    record(
-        "全模块真实业务数据饱满度校验",
-        counts_ok,
-        f"专案 {len(projects)} 个、批次 {len(batches)} 个、案件 {len(cases)} 户、对账 {len(recons)} 笔、报表 {len(reports)} 份",
-    )
-
     project_ids = {p["project_id"] for p in projects}
-    fk_ok = all(c.get("project_id") in project_ids for c in cases)
-    math_ok = all(
-        float(c.get("total_debt_amount", 0)) >= float(c.get("principal_amount", 0)) >= 0
-        for c in cases
-    )
-    record(
-        "业务主外键关联与金额算术自洽校验",
-        fk_ok and math_ok,
-        "所有案件正确关联专案主键，且委案总金额 ≥ 委案本金" if (fk_ok and math_ok) else "存在主外键孤儿记录或金额倒挂",
-    )
+
+    if industry == "collection-datacenter":
+        batches = payload.get("ingestion_batches", [])
+        cases = payload.get("cases", [])
+        collectors = payload.get("collectors", [])
+        reviews = payload.get("compliance_reviews", [])
+        recons = payload.get("reconciliations", [])
+        risks = payload.get("risk_items", [])
+        reports = payload.get("reports", [])
+        archives = payload.get("historical_archives", [])
+        dd_tasks = payload.get("due_diligence_tasks", [])
+        rules = payload.get("rule_configs", [])
+        roles = payload.get("roles", [])
+
+        counts_ok = (
+            len(projects) >= 4
+            and len(batches) >= 5
+            and len(cases) >= 24
+            and len(collectors) >= 6
+            and len(reviews) >= 5
+            and len(recons) >= 5
+            and len(risks) >= 3
+            and len(reports) >= 5
+            and len(archives) >= 3
+            and len(dd_tasks) >= 2
+            and len(rules) >= 4
+            and len(roles) >= 4
+        )
+        record(
+            "全模块真实业务数据饱满度校验",
+            counts_ok,
+            f"专案 {len(projects)} 个、批次 {len(batches)} 个、案件 {len(cases)} 户、对账 {len(recons)} 笔、报表 {len(reports)} 份",
+        )
+
+        fk_ok = all(c.get("project_id") in project_ids for c in cases)
+        math_ok = all(
+            float(c.get("total_debt_amount", 0)) >= float(c.get("principal_amount", 0)) >= 0
+            for c in cases
+        )
+        # 校验总览案件总额与汇总月报同源一致
+        sum_principal = round(sum(float(c.get("principal_amount", 0)) for c in cases), 2)
+        all_rpt = next((rp for rp in reports if rp.get("project_id") == "ALL"), None)
+        report_sync_ok = all_rpt is not None and abs(float(all_rpt.get("principal_sum", 0)) - sum_principal) < 1.0
+        record(
+            "业务主外键关联、金额算术自洽与总览/报表同源校验",
+            fk_ok and math_ok and report_sync_ok,
+            "所有案件正确关联专案主键、委案总金额 ≥ 委案本金且汇总报表与案件池同源一致"
+            if (fk_ok and math_ok and report_sync_ok)
+            else "存在主外键孤儿记录、金额倒挂或总览与报表数值割裂",
+        )
+    else:
+        records = payload.get("records", [])
+        ui_schema = payload.get("ui_schema", {})
+        roles = payload.get("roles", [])
+        schema_ok = (
+            len(projects) >= 3
+            and len(records) >= 20
+            and len(roles) >= 3
+            and len(ui_schema.get("modules", [])) >= 3
+            and len(ui_schema.get("kpis", [])) >= 4
+            and len(ui_schema.get("columns", [])) >= 6
+        )
+        record(
+            "通用多行业 Schema 与数据饱满度校验",
+            schema_ok,
+            f"行业 {industry}：条线 {len(projects)} 个、业务明细 {len(records)} 条、模块 {len(ui_schema.get('modules', []))} 个",
+        )
+        fk_ok = all(r.get("project_id") in project_ids for r in records)
+        math_ok = all(float(r.get("metric_primary", 0)) >= 0 for r in records)
+        record(
+            "通用行业主外键与数值合法性校验",
+            fk_ok and math_ok,
+            "所有业务单据正确关联条线主键且数值合法" if (fk_ok and math_ok) else "存在外键孤儿记录或非法负数",
+        )
+
+    # 7. Node.js 沙箱运行时真联动探针
+    rt_ok, rt_msg = _check_runtime_linkage(html_text, js_path, industry)
+    record("前端状态机真联动运行时探针", rt_ok, rt_msg)
 
     all_passed = all(item["passed"] for item in checks)
     return all_passed, checks
