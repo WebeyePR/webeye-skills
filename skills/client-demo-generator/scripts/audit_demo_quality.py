@@ -273,17 +273,26 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
         "0 处 PRD 内部代号，0 处路演话术噪音" if not noise_hits else f"命中禁用噪音项: {', '.join(noise_hits)}",
     )
 
-    # 3. 清爽浅色 SaaS 视觉规范检查
+    # 3. 清爽浅色 SaaS 视觉规范与主题色/三字号令牌检查
+    has_primary_token = bool(re.search(r"--primary:\s*#[0-9A-Fa-f]{6}", html_text))
+    has_type_scale = (
+        "--text-heading:" in html_text
+        and "--text-body:" in html_text
+        and "--text-sm:" in html_text
+    )
     has_light_tokens = (
         "--bg: #F5F6F8" in html_text
         and "--surface: #FFFFFF" in html_text
-        and "--primary: #4F46E5" in html_text
+        and has_primary_token
+        and has_type_scale
         and "tabular-nums" in html_text
     )
     record(
         "浅色企业级 SaaS 视觉规范与等宽数字对齐",
         has_light_tokens,
-        "符合 #F5F6F8 / #FFFFFF / #4F46E5 浅色设计系统与 tabular-nums 规范" if has_light_tokens else "缺失浅色主题核心 CSS 变量",
+        "符合 #F5F6F8 / #FFFFFF 浅色背景、行业主题色、三字号令牌与 tabular-nums 规范"
+        if has_light_tokens
+        else "缺失浅色主题、三字号令牌或等宽数字核心 CSS 变量",
     )
 
     # 4. JS 语法与事件绑定完整性检查
@@ -391,17 +400,18 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
             "所有业务单据正确关联条线主键且数值合法" if (fk_ok and math_ok) else "存在外键孤儿记录或非法负数",
         )
 
-    # 7. CSS 动效洁癖与规范校验 (v4.0)
+    # 7. CSS 动效与字号洁癖校验 (v4.1)
     styles = re.findall(r"<style(?:\s+[^>]*)?>(.*?)</style>", html_text, flags=re.DOTALL | re.IGNORECASE)
     style_code = "\n".join(styles)
     has_transition_all = bool(re.search(r"transition\s*:\s*all\b", style_code, flags=re.IGNORECASE))
     has_reduced_motion = bool(re.search(r"prefers-reduced-motion\s*:\s*reduce", style_code, flags=re.IGNORECASE))
+    small_font_hits = re.findall(r"font-size\s*:\s*(?:1[0-2](?:\.\d+)?|[0-9](?:\.\d+)?)px", html_text, flags=re.IGNORECASE)
     record(
-        "CSS 动效洁癖校验 (禁止 transition: all 且支持 prefers-reduced-motion)",
-        (not has_transition_all) and has_reduced_motion,
-        "CSS 仅使用显式属性过渡且包含 prefers-reduced-motion 降级"
-        if ((not has_transition_all) and has_reduced_motion)
-        else "存在 transition: all 或缺失 prefers-reduced-motion 媒体查询",
+        "CSS 动效与字号洁癖校验 (禁止 transition: all / <13px 字号，支持 prefers-reduced-motion)",
+        (not has_transition_all) and has_reduced_motion and (len(small_font_hits) == 0),
+        "CSS 仅使用显式属性过渡、包含 prefers-reduced-motion 降级且零 <13px 过小字号"
+        if ((not has_transition_all) and has_reduced_motion and (len(small_font_hits) == 0))
+        else f"存在 transition: all ({has_transition_all})、缺失 prefers-reduced-motion ({not has_reduced_motion}) 或存在 <13px 字号 ({small_font_hits})",
     )
 
     # 8. Node.js 沙箱运行时真联动探针

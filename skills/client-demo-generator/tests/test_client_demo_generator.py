@@ -166,10 +166,31 @@ class TestClientDemoGeneratorV3(unittest.TestCase):
 
             passed, results = audit_demo_directory(out_dir)
             self.assertFalse(passed)
-            css_check = next(r for r in results if "CSS 动效洁癖校验" in r["check"])
+            css_check = next(r for r in results if "CSS 动效与字号洁癖校验" in r["check"])
             noise_check = next(r for r in results if "Zero-Noise" in r["check"])
             self.assertFalse(css_check["passed"])
             self.assertFalse(noise_check["passed"])
+
+    def test_audit_blocks_sub_13px_font_size(self) -> None:
+        """验证 v4.1 门禁能够拦截 <13px 的过小字号"""
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "small-font-demo"
+            scaffold_demo(
+                client_name="测试客户",
+                industry="collection-datacenter",
+                rows=28,
+                output_dir=out_dir,
+            )
+            index_path = out_dir / "index.html"
+            original = index_path.read_text(encoding="utf-8")
+            index_path.write_text(
+                original.replace("</style>", ".tiny-bad { font-size: 11px; }\n</style>"),
+                encoding="utf-8",
+            )
+            passed, results = audit_demo_directory(out_dir)
+            self.assertFalse(passed)
+            css_check = next(r for r in results if "CSS 动效与字号洁癖校验" in r["check"])
+            self.assertFalse(css_check["passed"])
 
     def test_scaffold_and_audit_ecommerce_v4(self) -> None:
         """验证通用行业 ecommerce Demo 同样 100% 通过 v4.0 多图渲染与列数上限门禁"""
