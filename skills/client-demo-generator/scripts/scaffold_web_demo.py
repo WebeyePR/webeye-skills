@@ -3551,25 +3551,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '</thead>' +
             '<tbody>';
 
-      filtered.forEach(function(r) {
-        const stBadge = r.status === "待人工裁定" ? "badge-warning" : "badge-success";
-        html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(r.recon_id) + '</strong></td>' +
-          '<td class="table-cell-ellipsis">' + escapeHtml(r.project_name) + '</td>' +
-          '<td class="num" style="color:var(--success);font-weight:600">' + formatMoney(r.client_amount) + '</td>' +
-          '<td class="num">' + formatMoney(r.internal_amount) + '</td>' +
-          '<td class="num" style="color:' + (r.diff_amount !== 0 ? 'var(--danger);font-weight:700' : 'var(--text-muted)') + '">' + formatMoney(r.diff_amount) + '</td>' +
-          '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.status) + '</span></td>' +
-          '<td>' +
-            '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs" onclick="openReconcileDrawer(\'' + escapeHtml(r.recon_id) + '\')">查看</button>' +
-              (r.status === "待人工裁定"
-                ? '<button class="btn btn-xs btn-primary" onclick="resolveReconciliation(\'' + escapeHtml(r.recon_id) + '\')">裁定重算</button>'
-                : '') +
-            '</div>' +
-          '</td>' +
-        '</tr>';
-      });
+      if (filtered.length === 0) {
+        html += renderEmptyTableRow(7);
+      } else {
+        filtered.forEach(function(r) {
+          const stBadge = r.status === "待人工裁定" ? "badge-warning" : "badge-success";
+          html += '<tr class="clickable-row" onclick="openReconcileDrawer(\'' + escapeHtml(r.recon_id) + '\')">' +
+            '<td class="num"><strong>' + escapeHtml(r.recon_id) + '</strong></td>' +
+            '<td class="table-cell-ellipsis">' + escapeHtml(r.project_name) + '</td>' +
+            '<td class="num" style="color:var(--success);font-weight:600">' + formatMoney(r.client_amount) + '</td>' +
+            '<td class="num">' + formatMoney(r.internal_amount) + '</td>' +
+            '<td class="num" style="color:' + (r.diff_amount !== 0 ? 'var(--danger);font-weight:700' : 'var(--text-muted)') + '">' + formatMoney(r.diff_amount) + '</td>' +
+            '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.status) + '</span></td>' +
+            '<td>' +
+              '<div style="display:flex;gap:6px">' +
+                '<button class="btn btn-xs" onclick="event.stopPropagation();openReconcileDrawer(\'' + escapeHtml(r.recon_id) + '\')">查看</button>' +
+                (r.status === "待人工裁定"
+                  ? '<button class="btn btn-xs btn-primary" onclick="event.stopPropagation();resolveReconciliation(\'' + escapeHtml(r.recon_id) + '\')">裁定重算</button>'
+                  : '') +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+        });
+      }
 
       html += '</tbody></table></div></div>';
       return html;
