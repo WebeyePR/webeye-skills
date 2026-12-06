@@ -437,18 +437,23 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
         else f"存在 transition: all ({has_transition_all})、缺失 prefers-reduced-motion ({not has_reduced_motion}) 或存在 <13px 字号 ({small_font_hits})",
     )
 
-    # 8. JS 重复函数与 SVG 主题色一致性校验 (v5.1)
+    # 8. JS 重复函数与 SVG 主题色/交互组件一致性校验 (v6.0)
     scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html_text, flags=re.DOTALL | re.IGNORECASE)
     inline_js = "\n".join(s for s in scripts if s.strip())
     fn_names = re.findall(r"^\s*function\s+([a-zA-Z0-9_]+)\s*\(", inline_js, flags=re.MULTILINE)
     dup_fns = sorted({fn for fn in fn_names if fn_names.count(fn) > 1})
     hardcoded_indigo_in_js = "#4F46E5" in inline_js.upper()
+    has_v6_ux = (
+        "showChartTooltip" in inline_js
+        and "openCmdPalette" in inline_js
+        and 'id="chartTooltip"' in html_text
+    )
     record(
-        "JS 零重复定义与图表主题色动态一致校验",
-        (len(dup_fns) == 0) and (not hardcoded_indigo_in_js),
-        "无重复 JS 函数定义且图表全量动态跟随 --primary 行业主题色"
-        if ((len(dup_fns) == 0) and (not hardcoded_indigo_in_js))
-        else f"存在重复函数 ({dup_fns}) 或脚本仍硬编码 #4F46E5 ({hardcoded_indigo_in_js})",
+        "JS 零重复定义、图表主题色及 v6.0 交互组件校验",
+        (len(dup_fns) == 0) and (not hardcoded_indigo_in_js) and has_v6_ux,
+        "无重复 JS 函数、图表跟随 --primary 主题色且具备 Floating Tooltip 与 Cmd+K 面板"
+        if ((len(dup_fns) == 0) and (not hardcoded_indigo_in_js) and has_v6_ux)
+        else f"存在重复函数 ({dup_fns})、硬编码 #4F46E5 ({hardcoded_indigo_in_js}) 或缺失 v6.0 交互组件 ({has_v6_ux})",
     )
 
     # 9. Node.js 沙箱运行时真联动探针
