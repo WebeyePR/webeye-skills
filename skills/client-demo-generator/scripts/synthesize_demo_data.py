@@ -38,7 +38,7 @@ def parse_prd_document(prd_path: Path) -> Dict[str, Any]:
     client_name = "企业客户"
 
     # 优先识别路径或一级标题中的客户名称
-    known_clients = ["测试企业", "海尔消费金融", "江苏银行", "平安普惠", "招联金融"]
+    known_clients = ["海尔消费金融", "江苏银行", "平安普惠", "招联金融"]
     for candidate in known_clients:
         if candidate in path_and_title:
             client_name = candidate
