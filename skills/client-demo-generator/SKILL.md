@@ -2,7 +2,7 @@
 name: client-demo-generator
 description: >
   面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。
-version: 6.0.0
+version: 6.1.0
 author: Webeye CSBU Team
 license: MIT
 alwaysActive: false
@@ -30,7 +30,8 @@ category: 业务自动化
    - **高质感原生 SVG 可视化 + 毛玻璃 Floating Tooltip**：每个核心视图标配 **2+ 个可交互联动 SVG 图表**（圆环图、圆角渐变分组柱图、横向对比条图、转化漏斗、带 30%→0% 透明渐变填充的面积折线与 KPI Sparkline），全面使用 `getThemePrimary()` 跟随行业主题色，悬停 0ms 弹出毛玻璃 `#chartTooltip` 浮层（取代原生 `<title>`）。
    - **主表严格 5–7 列且整行可点**：主表格单行截断，支持整行点击进入右侧滑出 **Drawer 抽屉**，筛选为空时展示友好的 `empty-state` 与「重置筛选与搜索」按钮。
 4. **🎨 坚持一线 SaaS 空间层次与 CSS 洁癖**：
-   - 遵循 [`references/clean-ui-design-system.md`](./references/clean-ui-design-system.md)：采用 **「顶部单行 Masthead 吸顶导航 + 居中大留白工作区 (`1400px`) + Hairline 竖线分割指标带 + `1.42fr : 1fr` 非对称 Bento 布局」**。
+   - 遵循 [`references/clean-ui-design-system.md`](./references/clean-ui-design-system.md)：采用 **「顶部单行 Masthead 吸顶导航 + 全链路业务流水线视觉舞台 + 居中大留白工作区 (`1400px`) + Hairline 竖线分割指标带 + `1.42fr : 1fr` 非对称 Bento 布局」**。
+   - 遵循 **90% 中性冷灰 + 10% 精准焦点** 视觉秩序：常规节点、辅助 Sparkline 与次级卡片竖条均采用低调冷灰（`#CBD5E1` / `#94A3B8`），仅在存在待处理/阻断瓶颈的流程节点与核心北极星指标上点亮主题色；图表采用柔雾透明度渐变（`0.82→0.52`）与 `16px` 轻量环形图，坚决杜绝红绿灯式高饱和撞色。
    - 卡片标题内置 `3.5px × 15px` 品牌色竖条锚点（`.card-title::before`）与轻弥散双层阴影；正文严格 **3 级字号体系**（`18px` / `14px` / `13px`，零 `< 13px` 过小字号），页标题 `20px`、KPI 数值 `26px`；严禁 `transition: all`，必须支持 `@media (prefers-reduced-motion: reduce)` 与 `390×844` 移动端适配。
 5. **🔗 真实业务数据联动、快捷键与状态机闭环**：
    - 所有模块共享统一内存状态树与带版本自愈的 `localStorage` 持久化；支持 `⌘K / Ctrl+K` 全局命令面板（模块跳转、专案/角色切换、案件/单据直达）、`Escape` 逐层关闭浮层、中文 IME 输入法防抖搜索、切换角色/模块自动重置分页防错位，以及真实 `Blob` CSV 导出。
