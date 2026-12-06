@@ -18,45 +18,80 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 
-def parse_prd_document(prd_path: Path) -> Dict[str, str]:
+def _strip_internal_codes(title: str) -> str:
+    """剔除 PRD 标题中的内部需求编号（如 WF01、AC13、4.1、一、等），保留纯粹业务名称"""
+    cleaned = re.sub(r"^(?:WF\d+[A-Z]?|AC\d+|Q\d+|第[一二三四五六七八九十]+章|\d+(?:\.\d+)*)\s*[:：.\-、\s]*", "", title.strip(), flags=re.IGNORECASE)
+    cleaned = re.sub(r"\b(?:WF\d+[A-Z]?|AC\d+|Q\d+)\b", "", cleaned, flags=re.IGNORECASE).strip(" ：:-")
+    return cleaned
+
+
+def parse_prd_document(prd_path: Path) -> Dict[str, Any]:
     """
-    解析需求说明书文档（Markdown/TXT），自动提取客户名称与业务领域模板。
-    遵循零噪音原则：只提取真实业务主体与领域特征，不引入内部编码。
+    解析需求说明书文档（Markdown/TXT），提取客户名称、行业模型、业务模块列表及核心字段。
+    遵循零噪音原则：自动剥离章节编号与内部代号，只保留真实业务语义。
     """
     text = ""
     if prd_path.exists():
         text = prd_path.read_text(encoding="utf-8", errors="ignore")
 
-    path_and_title = f"{prd_path} {text[:800]}"
+    path_and_title = f"{prd_path} {text[:1000]}"
     client_name = "企业客户"
 
-    # 优先识别路径或标题中的典型客户名称
+    # 优先识别路径或标题中的客户名称
     known_clients = ["测试企业", "海尔消费金融", "江苏银行", "平安普惠", "招联金融"]
     for candidate in known_clients:
         if candidate in path_and_title:
             client_name = candidate
             break
     else:
-        # 从路径目录名提取（例如 /.../测试企业AI办公Agent/... -> 测试企业）
-        match = re.search(r"([\u4e00-\u9fa5]{2,8}?)(?:AI|数据中心|办公|系统|项目|需求)", path_and_title)
+        match = re.search(r"([\u4e00-\u9fa5A-Za-z0-9]{2,10}?)(?:AI|数据中心|办公|系统|平台|项目|需求)", path_and_title)
         if match:
             client_name = match.group(1)
 
-    # 根据正文高频业务实体词判定行业模板
-    industry = "collection-datacenter"
-    if any(k in text for k in ["委案", "催收", "分案", "回款率", "尽调资料"]):
-        industry = "collection-datacenter"
-    elif any(k in text for k in ["跨境", "亚马逊", "ROAS", "GMV", "SKU"]):
-        industry = "ecommerce"
-    elif any(k in text for k in ["云账单", "FinOps", "RI覆盖率", "预留实例"]):
-        industry = "cloud-finops"
-    elif any(k in text for k in ["买量", "LTV", "留存率", "SKAdNetwork"]):
-        industry = "gaming"
+    # 根据正文业务实体词密度判定行业模型（不再默认盲目落入催收）
+    scores = {
+        "collection-datacenter": sum(text.count(k) for k in ["委案", "催收", "分案", "回款率", "尽调资料", "对账"]),
+        "ecommerce": sum(text.count(k) for k in ["跨境", "亚马逊", "ROAS", "GMV", "SKU", "店铺", "订单", "退货"]),
+        "cloud-finops": sum(text.count(k) for k in ["云账单", "FinOps", "RI覆盖率", "预留实例", "云厂商", "实例", "闲置资源"]),
+        "gaming": sum(text.count(k) for k in ["买量", "LTV", "留存率", "SKAdNetwork", "玩家", "流水", "区服", "投放"]),
+    }
+    best_industry = max(scores, key=scores.get)
+    industry = best_industry if scores[best_industry] >= 3 else "custom-prd"
+
+    # 从 Markdown 标题抽取真实业务模块（过滤背景/概述/术语/目录等元信息章节）
+    ignore_keywords = ["背景", "目标", "范围", "术语", "定义", "目录", "修订", "概述", "前言", "非功能", "附录", "约束", "说明", "引言"]
+    extracted_modules: List[str] = []
+    for line in text.splitlines():
+        m = re.match(r"^#{2,3}\s+(.+)$", line.strip())
+        if not m:
+            continue
+        raw_title = m.group(1).strip()
+        if any(ig in raw_title for ig in ignore_keywords):
+            continue
+        clean_title = _strip_internal_codes(raw_title)
+        if 2 <= len(clean_title) <= 24 and clean_title not in extracted_modules:
+            extracted_modules.append(clean_title)
+        if len(extracted_modules) >= 6:
+            break
+
+    # 从 Markdown 表格表头提取候选业务字段
+    extracted_fields: List[str] = []
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("|") and s.endswith("|") and "---" not in s:
+            cells = [_strip_internal_codes(c.strip()) for c in s.strip("|").split("|")]
+            for c in cells:
+                if 2 <= len(c) <= 14 and c not in ["序号", "说明", "备注", "操作", "状态"] and c not in extracted_fields:
+                    extracted_fields.append(c)
+            if len(extracted_fields) >= 10:
+                break
 
     return {
         "client_name": client_name,
         "industry": industry,
         "prd_source": prd_path.name,
+        "extracted_modules": extracted_modules,
+        "extracted_fields": extracted_fields,
     }
 
 
@@ -211,6 +246,7 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "status": "待清洗确认",
             "mapping_version": "MAP-HECF-v1.9",
             "quality_note": "检测到 7 条业务员重复填报记录及 5 条同名异义字段（「回款金额」含待确认截图）。",
+            "raw_source_excerpt": "【坐席企微报单原文】10月25日 10:12 刘洋：海尔消金张*鹏（合同HE2026089912）刚才发了手机网银转账截图，回款金额 12,500 元，暂未查到银行流水号；10:28 坐席又补充提交一次同户备注。",
             "field_mappings": [
                 {
                     "source_field": "合同号",
@@ -274,6 +310,7 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "status": "字段映射待审",
             "mapping_version": "MAP-PAPH-v1.5",
             "quality_note": "从甲方接口人工作微信及邮件附件解析出 14 户临时停催/撤案指令，需优先同步至分案池阻断外呼。",
+            "raw_source_excerpt": "【甲方接口人企微通知原文】平安普惠华东渠道部 10:58：麻烦立刻暂停赵*刚（协议号缺失，手机号134****2119）名下车贷外呼，客户正在投诉核查期；另附 10 月临时停催清单 CSV。",
             "field_mappings": [
                 {
                     "source_field": "协议号",
@@ -923,7 +960,27 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
         },
     ]
 
-    # 8. 经营报表与发布中心（明确区分『过程参考阶段(对账前)』与『已核算终版(对账后)』，支持双口径切换）
+    # 8. 经营报表与发布中心（直接由 cases 样本实时聚合，保证与工作台总览 KPI 100% 同源一致）
+    def _agg_cases(pid: str) -> Dict[str, Any]:
+        subset = [c for c in cases if pid == "ALL" or c["project_id"] == pid]
+        p_sum = round(sum(float(c["principal_amount"]) for c in subset), 2)
+        t_sum = round(sum(float(c["total_debt_amount"]) for c in subset), 2)
+        r_sum = round(sum(float(c["repaid_amount"]) for c in subset), 2)
+        pend_sum = round(sum(float(c["pending_reconcile_amount"]) for c in subset), 2)
+        return {
+            "count": len(subset),
+            "principal_sum": p_sum,
+            "total_debt_sum": t_sum,
+            "confirmed_repaid_sum": r_sum,
+            "pending_repaid_sum": pend_sum,
+        }
+
+    agg_jsb = _agg_cases("PRJ-JSB-202610")
+    agg_hecf = _agg_cases("PRJ-HECF-202610")
+    agg_paph = _agg_cases("PRJ-PAPH-202610")
+    agg_zljr = _agg_cases("PRJ-ZLJR-202610")
+    agg_all = _agg_cases("ALL")
+
     reports: List[Dict[str, Any]] = [
         {
             "report_id": "RPT-20261025-01",
@@ -935,15 +992,15 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "principal_ratio",
             "caliber_label": "实收回款 / 委案本金",
             "stage_status": "过程参考阶段(对账前)",
-            "total_cases": 412,
-            "principal_sum": 14850000.00,
-            "total_debt_sum": 16920000.00,
-            "confirmed_repaid_sum": 1820000.00,
-            "pending_repaid_sum": 145000.00,
+            "total_cases": agg_jsb["count"],
+            "principal_sum": agg_jsb["principal_sum"],
+            "total_debt_sum": agg_jsb["total_debt_sum"],
+            "confirmed_repaid_sum": agg_jsb["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_jsb["pending_repaid_sum"],
             "publish_status": "存在未决差异阻断",
-            "publisher": "待发布（需先处理 REC-20261025-01）",
+            "publisher": "待发布（需先完成项目未决对账裁定）",
             "published_at": "—",
-            "formula_desc": "当前项目默认按【委案本金口径】核算：已确认回款 182.00万 ÷ 委案本金 1,485.00万 = 12.26%（另有 14.50万待对账回款不计入正式回款率）。",
+            "formula_desc": "按【委案本金口径】实时聚合专案案件明细：仅将『已对账实收』计入分子，『待对账挂账』严格隔离不计入正式回款率。",
         },
         {
             "report_id": "RPT-20261025-02",
@@ -955,15 +1012,15 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "total_amount_ratio",
             "caliber_label": "实收回款 / 委案总金额(含息费)",
             "stage_status": "过程参考阶段(对账前)",
-            "total_cases": 380,
-            "principal_sum": 9600000.00,
-            "total_debt_sum": 11250000.00,
-            "confirmed_repaid_sum": 1598000.00,
-            "pending_repaid_sum": 82000.00,
+            "total_cases": agg_hecf["count"],
+            "principal_sum": agg_hecf["principal_sum"],
+            "total_debt_sum": agg_hecf["total_debt_sum"],
+            "confirmed_repaid_sum": agg_hecf["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_hecf["pending_repaid_sum"],
             "publish_status": "待主管审核",
             "publisher": "陈建国（项目经理）",
             "published_at": "—",
-            "formula_desc": "当前项目默认按【委案总金额(含息费)口径】核算：已确认回款 159.80万 ÷ 委案总额 1,125.00万 = 14.20%（若切换为本金口径则为 16.65%）。",
+            "formula_desc": "当前项目默认按【委案总金额(含息费)口径】核算，支持在右上角切换为委案本金口径进行同基准对比。",
         },
         {
             "report_id": "RPT-20261024-03",
@@ -975,15 +1032,15 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "principal_ratio",
             "caliber_label": "实收回款 / 委案本金",
             "stage_status": "已核算终版(对账后)",
-            "total_cases": 215,
-            "principal_sum": 18400000.00,
-            "total_debt_sum": 20800000.00,
-            "confirmed_repaid_sum": 3128000.00,
-            "pending_repaid_sum": 18000.00,
+            "total_cases": agg_paph["count"],
+            "principal_sum": agg_paph["principal_sum"],
+            "total_debt_sum": agg_paph["total_debt_sum"],
+            "confirmed_repaid_sum": agg_paph["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_paph["pending_repaid_sum"],
             "publish_status": "已授权发布",
             "publisher": "孙洁（财务复核） / 林涛（签发）",
             "published_at": "2026-10-24 18:30",
-            "formula_desc": "已完成双向流水核销，按【委案本金口径】核算终版回款率 = 312.80万 ÷ 1,840.00万 = 17.00%。",
+            "formula_desc": "已完成双向流水核销，按【委案本金口径】核算终版回款率。",
         },
         {
             "report_id": "RPT-20261024-04",
@@ -995,11 +1052,11 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "total_amount_ratio",
             "caliber_label": "实收回款 / 委案总金额(含息费)",
             "stage_status": "已核算终版(对账后)",
-            "total_cases": 620,
-            "principal_sum": 7450000.00,
-            "total_debt_sum": 8900000.00,
-            "confirmed_repaid_sum": 1157000.00,
-            "pending_repaid_sum": 26400.00,
+            "total_cases": agg_zljr["count"],
+            "principal_sum": agg_zljr["principal_sum"],
+            "total_debt_sum": agg_zljr["total_debt_sum"],
+            "confirmed_repaid_sum": agg_zljr["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_zljr["pending_repaid_sum"],
             "publish_status": "已授权发布",
             "publisher": "赵雪（运营主管）",
             "published_at": "2026-10-24 19:00",
@@ -1015,15 +1072,15 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "principal_ratio",
             "caliber_label": "实收回款 / 委案本金",
             "stage_status": "过程参考阶段(对账前)",
-            "total_cases": 1627,
-            "principal_sum": 50300000.00,
-            "total_debt_sum": 57870000.00,
-            "confirmed_repaid_sum": 7703000.00,
-            "pending_repaid_sum": 271400.00,
+            "total_cases": agg_all["count"],
+            "principal_sum": agg_all["principal_sum"],
+            "total_debt_sum": agg_all["total_debt_sum"],
+            "confirmed_repaid_sum": agg_all["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_all["pending_repaid_sum"],
             "publish_status": "待主管审核",
             "publisher": "周敏（运营中心）",
             "published_at": "—",
-            "formula_desc": "跨项目汇总月报默认统一折算为【委案本金口径】进行同基准横向对比，支持一键切换查看委案总额口径。",
+            "formula_desc": "跨项目汇总月报默认统一折算为【委案本金口径】进行同基准横向对比，与工作台总览 KPI 保持同源实时联动。",
         },
         {
             "report_id": "RPT-20261025-06",
@@ -1035,11 +1092,11 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "caliber_code": "principal_ratio",
             "caliber_label": "合规抽检覆盖率 100%",
             "stage_status": "已核算终版(对账后)",
-            "total_cases": 1627,
-            "principal_sum": 50300000.00,
-            "total_debt_sum": 57870000.00,
-            "confirmed_repaid_sum": 7703000.00,
-            "pending_repaid_sum": 0.00,
+            "total_cases": agg_all["count"],
+            "principal_sum": agg_all["principal_sum"],
+            "total_debt_sum": agg_all["total_debt_sum"],
+            "confirmed_repaid_sum": agg_all["confirmed_repaid_sum"],
+            "pending_repaid_sum": agg_all["pending_repaid_sum"],
             "publish_status": "已授权发布",
             "publisher": "许静（合规主管）",
             "published_at": "2026-10-25 08:30",
@@ -1145,6 +1202,26 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "recommended_commission_tier": "原始字段与历史补充字段已分层标注来源",
             "status": "待核实多候选冲突",
             "summary_conclusion": "已完成与本中心存量历史库关联比对：1,640户通过『借据号+证件号后6位』准确命中并自动补齐历史回款与停催标记；18户仅姓名与城市相同触发『多候选待核』拦截；342户未命中记录已严格保持空白未拼接，待核实18户冲突后即可满足转交对账及下一环节处理条件。",
+            "conflict_candidates": [
+                {
+                    "conflict_id": "CF-JSB-01",
+                    "sample_debtor": "张*伟",
+                    "sample_city": "南京市",
+                    "sample_principal": 36500.00,
+                    "candidate_a": "历史案号 JSB-202607-0112（证件尾号 4418，南京鼓楼，2026-08 结清 1.2万）",
+                    "candidate_b": "历史案号 JSB-202608-0309（证件尾号 8921，南京江宁，存在投诉停催记录）",
+                    "resolution": "待核实",
+                },
+                {
+                    "conflict_id": "CF-JSB-02",
+                    "sample_debtor": "陈*丽",
+                    "sample_city": "苏州市",
+                    "sample_principal": 42000.00,
+                    "candidate_a": "历史案号 JSB-202607-0284（证件尾号 1029，苏州工业园区，正常跟进）",
+                    "candidate_b": "历史案号 JSB-202609-0057（证件尾号 7734，苏州昆山，部分回款 0.8万）",
+                    "resolution": "待核实",
+                },
+            ],
         },
         {
             "dd_id": "DD-20261022-02",
@@ -1195,6 +1272,17 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
             "recommended_commission_tier": "已隔离原始尽调信息与历史库补充信息",
             "status": "待核实多候选冲突",
             "summary_conclusion": "692户已完成历史流水准确关联；6户多候选记录已锁定自动合并等待人工甄别；同时标注了12户原始资料缺失息费明细，确保不带病流入对账环节。",
+            "conflict_candidates": [
+                {
+                    "conflict_id": "CF-HE-01",
+                    "sample_debtor": "刘*明",
+                    "sample_city": "杭州市",
+                    "sample_principal": 28400.00,
+                    "candidate_a": "历史订单 HECF-202608-091（手机号 138****4410，分期正常履约）",
+                    "candidate_b": "历史订单 HECF-202609-214（同手机号关联配偶担保单，已逾期90天）",
+                    "resolution": "待核实",
+                },
+            ],
         },
     ]
 
@@ -1331,24 +1419,366 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
     }
 
 
-def _build_generic_enterprise_dataset(client_name: str, industry: str, rows: int) -> Dict[str, Any]:
-    """为其他行业（跨境电商、云成本治理、游戏发行）提供同等结构完整度的无噪音业务数据集"""
-    base = _build_collection_datacenter_dataset(client_name, rows)
-    industry_titles = {
-        "ecommerce": f"{client_name} · 全球跨境经营数据中心",
-        "cloud-finops": f"{client_name} · 多云财务核算与成本治理中心",
-        "gaming": f"{client_name} · 全球发行买量与归因数据中心",
+def _build_ecommerce_dataset(client_name: str, rows: int) -> Dict[str, Any]:
+    """构建跨境电商全球经营数据中心（真实店铺、SKU订单、广告ROAS、退货对账与规则配置）"""
+    total = max(rows, 24)
+    projects = [
+        {"project_id": "SHOP-AMZ-US", "project_name": "Amazon 美国站 · 主力旗舰店", "manager": "陈敏（北美运营总监）", "caliber_name": "净销售额 / 广告总花费 (ROAS)", "status": "正常运营"},
+        {"project_id": "SHOP-AMZ-EU", "project_name": "Amazon 德国站 · 欧洲中心仓", "manager": "李哲（欧洲运营主管）", "caliber_name": "含税GMV / 物流履约成本", "status": "正常运营"},
+        {"project_id": "SHOP-TT-US", "project_name": "TikTok Shop 美区 · 直播达人矩阵", "manager": "周婷（社媒增长主管）", "caliber_name": "达人佣金后净毛利", "status": "放量测试中"},
+        {"project_id": "SHOP-IND-SITE", "project_name": "Shopify 品牌独立站 · 全球直邮", "manager": "王凯（DTC 负责人）", "caliber_name": "首单获客成本 vs LTV", "status": "正常运营"},
+    ]
+    skus = ["智能咖啡机 Pro", "无线便携榨汁杯", "恒温养生壶 S2", "家用空气炸锅 6L", "便携意式浓缩机", "智能电热饭盒"]
+    channels = ["亚马逊FBA自营", "TikTok达人分销", "Google Shopping", "Meta动态再营销"]
+    records = []
+    for i in range(total):
+        p = projects[i % len(projects)]
+        gmv = round(18000 + (i * 4350) % 72000, 2)
+        ad_spend = round(gmv / (2.4 + (i % 5) * 0.45), 2)
+        refund = round(gmv * (0.04 + (i % 4) * 0.02), 2)
+        net_rev = round(gmv - refund, 2)
+        status = "异常待核" if i % 6 == 4 else ("已对账结算" if i % 2 == 0 else "待平台回款")
+        records.append({
+            "record_id": f"ORD-202610-{i + 1:04d}",
+            "project_id": p["project_id"],
+            "project_name": p["project_name"],
+            "title": f"{skus[i % len(skus)]}（SKU-{100 + i % 12}）",
+            "owner": ["陈敏", "李哲", "周婷", "王凯"][i % 4],
+            "channel": channels[i % len(channels)],
+            "metric_primary": gmv,
+            "metric_secondary": ad_spend,
+            "metric_confirmed": net_rev,
+            "metric_pending": refund,
+            "rate_display": f"{(gmv / ad_spend):.2f}x",
+            "status": status,
+            "updated_at": f"2026-10-25 {9 + i % 10:02d}:{(i * 7) % 60:02d}",
+            "detail_note": f"订单批次已完成汇率折算（USD→CNY）与 FBA 尾程配送费分摊校验，退货扣款 ¥{refund:,.2f}。",
+        })
+    return {
+        "meta": {
+            "client_name": client_name,
+            "system_title": f"{client_name} · 全球跨境经营数据中心",
+            "system_subtitle": "多平台店铺营收聚合 · 广告投放 ROAS 分析 · 退货与平台账单对账",
+            "industry": "ecommerce",
+            "schema_version": "3.1.0",
+            "generated_at": "2026-10-25 14:30:00",
+            "record_count": len(records),
+        },
+        "ui_schema": {
+            "storage_key": f"demo_ecommerce_{abs(hash(client_name)) % 100000}",
+            "entity_label": "SKU/店铺订单批次",
+            "search_placeholder": "搜索单号 / SKU名称 / 店铺 / 负责人...",
+            "modules": [
+                {"key": "overview", "label": "经营总览", "icon": "📊"},
+                {"key": "ledger", "label": "店铺与SKU明细", "icon": "🛒"},
+                {"key": "reconcile", "label": "平台账单对账", "icon": "🧾"},
+                {"key": "rules", "label": "汇率与分摊规则", "icon": "⚙️"},
+            ],
+            "kpis": [
+                {"label": "累计含税 GMV", "field": "metric_primary", "format": "money", "color": "primary"},
+                {"label": "已核销净回款", "field": "metric_confirmed", "format": "money", "color": "success"},
+                {"label": "广告投放总花费", "field": "metric_secondary", "format": "money", "color": "default"},
+                {"label": "退货与争议扣款", "field": "metric_pending", "format": "money", "color": "warning"},
+            ],
+            "columns": [
+                {"key": "record_id", "label": "单据编号", "type": "mono"},
+                {"key": "project_name", "label": "所属店铺/站点", "type": "text"},
+                {"key": "title", "label": "商品 SKU 名称", "type": "text"},
+                {"key": "channel", "label": "投放/履约渠道", "type": "badge"},
+                {"key": "metric_primary", "label": "GMV 销售额", "type": "money"},
+                {"key": "metric_secondary", "label": "广告花费", "type": "money"},
+                {"key": "rate_display", "label": "ROAS", "type": "mono"},
+                {"key": "metric_confirmed", "label": "净回款金额", "type": "money"},
+                {"key": "status", "label": "结算状态", "type": "status"},
+            ],
+            "chart_title": "各海外站点 GMV 与已核销净回款对比",
+            "chart_primary_label": "GMV 销售额",
+            "chart_secondary_label": "已核销净回款",
+        },
+        "projects": projects,
+        "records": records,
+        "roles": [
+            {"role_id": "admin", "role_name": "跨境运营总监", "user_name": "陈敏", "permissions": ["all"], "scope_desc": "拥有全站点销售、广告归因、财务结算核销与汇率规则配置权限。"},
+            {"role_id": "finance", "role_name": "电商财务专员", "user_name": "孙洁", "permissions": ["reconcile"], "scope_desc": "负责平台 Settlement 账单对账与退货扣款核销。"},
+            {"role_id": "operator", "role_name": "店铺运营专员", "user_name": "周婷", "permissions": ["view"], "scope_desc": "仅查看所负责站点的日常销量与 ROAS 数据。"},
+        ],
     }
-    base["meta"]["industry"] = industry
-    base["meta"]["system_title"] = industry_titles.get(industry, f"{client_name} · 企业级数据中心工作台")
-    return base
 
 
-def generate_dataset(client_name: str, industry: str, rows: int = 40) -> Dict[str, Any]:
-    """对外统一调用的数据集生成入口"""
+def _build_cloud_finops_dataset(client_name: str, rows: int) -> Dict[str, Any]:
+    """构建多云财务核算与 FinOps 成本治理中心数据集"""
+    total = max(rows, 24)
+    projects = [
+        {"project_id": "CLOUD-ALI-PROD", "project_name": "阿里云 · 核心交易生产集群", "manager": "张磊（SRE 负责人）", "caliber_name": "RI 覆盖率 & 折后实付", "status": "监控中"},
+        {"project_id": "CLOUD-AWS-AI", "project_name": "AWS 美西 · 大模型推理 GPU 集群", "manager": "林峰（AI 架构师）", "caliber_name": "GPU 利用率 & 竞价节省", "status": "监控中"},
+        {"project_id": "CLOUD-VOLC-DATA", "project_name": "火山引擎 · 实时数仓与存储池", "manager": "赵刚（数据平台主管）", "caliber_name": "存储冷热分层成本", "status": "优化中"},
+        {"project_id": "CLOUD-TX-GAME", "project_name": "腾讯云 · 边缘加速与音视频网关", "manager": "何敏（基础架构主管）", "caliber_name": "带宽 95 峰值计费", "status": "监控中"},
+    ]
+    services = ["ECS/EC2 计算实例", "GPU A100/H800 算力节点", "对象存储 OSS/S3", "RDS 分布式数据库", "CDN 全球加速流量"]
+    records = []
+    for i in range(total):
+        p = projects[i % len(projects)]
+        list_cost = round(12000 + (i * 5100) % 68000, 2)
+        discount = round(list_cost * (0.22 + (i % 4) * 0.05), 2)
+        actual_cost = round(list_cost - discount, 2)
+        waste = round(actual_cost * (0.08 + (i % 3) * 0.06), 2)
+        status = "闲置待回收" if i % 5 == 3 else ("已核销账单" if i % 2 == 0 else "待部门分摊")
+        records.append({
+            "record_id": f"FIN-202610-{i + 1:04d}",
+            "project_id": p["project_id"],
+            "project_name": p["project_name"],
+            "title": f"{services[i % len(services)]} · 节点组 #{i % 9 + 1}",
+            "owner": ["张磊", "林峰", "赵刚", "何敏"][i % 4],
+            "channel": ["包年包月/RI", "按量付费", "Savings Plan", "Spot 竞价"][i % 4],
+            "metric_primary": list_cost,
+            "metric_secondary": discount,
+            "metric_confirmed": actual_cost,
+            "metric_pending": waste,
+            "rate_display": f"{((discount / list_cost) * 100):.1f}% 折扣",
+            "status": status,
+            "updated_at": f"2026-10-25 {8 + i % 11:02d}:{(i * 11) % 60:02d}",
+            "detail_note": f"已按部门 Tag（cost_center）完成分摊，检测到低负载闲置浪费约 ¥{waste:,.2f}，建议缩容或转 RI。",
+        })
+    return {
+        "meta": {
+            "client_name": client_name,
+            "system_title": f"{client_name} · 多云成本治理与 FinOps 中心",
+            "system_subtitle": "多云账单统一归集 · RI/SP 折扣覆盖监控 · 闲置资源识别与部门分摊核销",
+            "industry": "cloud-finops",
+            "schema_version": "3.1.0",
+            "generated_at": "2026-10-25 14:30:00",
+            "record_count": len(records),
+        },
+        "ui_schema": {
+            "storage_key": f"demo_finops_{abs(hash(client_name)) % 100000}",
+            "entity_label": "云资源账单明细",
+            "search_placeholder": "搜索账单号 / 云服务 / 集群 / 负责人...",
+            "modules": [
+                {"key": "overview", "label": "成本总览", "icon": "📊"},
+                {"key": "ledger", "label": "云资源账单明细", "icon": "☁️"},
+                {"key": "reconcile", "label": "闲置优化与分摊核销", "icon": "🧾"},
+                {"key": "rules", "label": "Tag 分摊与预算规则", "icon": "⚙️"},
+            ],
+            "kpis": [
+                {"label": "官方目录原价总额", "field": "metric_primary", "format": "money", "color": "default"},
+                {"label": "折后实际应付成本", "field": "metric_confirmed", "format": "money", "color": "primary"},
+                {"label": "RI/商务折扣节省", "field": "metric_secondary", "format": "money", "color": "success"},
+                {"label": "识别可优化闲置成本", "field": "metric_pending", "format": "money", "color": "warning"},
+            ],
+            "columns": [
+                {"key": "record_id", "label": "账单流水号", "type": "mono"},
+                {"key": "project_name", "label": "云平台 / 业务集群", "type": "text"},
+                {"key": "title", "label": "云服务与资源组", "type": "text"},
+                {"key": "channel", "label": "计费模式", "type": "badge"},
+                {"key": "metric_primary", "label": "目录原价", "type": "money"},
+                {"key": "metric_confirmed", "label": "折后实付", "type": "money"},
+                {"key": "rate_display", "label": "综合折扣率", "type": "mono"},
+                {"key": "metric_pending", "label": "可优化空间", "type": "money"},
+                {"key": "status", "label": "治理状态", "type": "status"},
+            ],
+            "chart_title": "各云集群目录原价 vs 折后实付成本对比",
+            "chart_primary_label": "目录原价",
+            "chart_secondary_label": "折后实付",
+        },
+        "projects": projects,
+        "records": records,
+        "roles": [
+            {"role_id": "admin", "role_name": "FinOps 架构师", "user_name": "张磊", "permissions": ["all"], "scope_desc": "拥有跨云账单查看、闲置资源处置与预算告警阈值配置权限。"},
+            {"role_id": "finance", "role_name": "IT 财务专员", "user_name": "孙洁", "permissions": ["reconcile"], "scope_desc": "负责月度多云账单核销与研发部门分摊确认。"},
+            {"role_id": "operator", "role_name": "业务研发主管", "user_name": "林峰", "permissions": ["view"], "scope_desc": "查看所属集群资源开销与闲置优化建议。"},
+        ],
+    }
+
+
+def _build_gaming_dataset(client_name: str, rows: int) -> Dict[str, Any]:
+    """构建全球游戏发行买量与归因数据中心数据集"""
+    total = max(rows, 24)
+    projects = [
+        {"project_id": "GAME-SLG-US", "project_name": "《星域战纪》欧美 SLG 发行区", "manager": "徐明（海外发行制作人）", "caliber_name": "D7 ROI / 买量回收周期", "status": "大推期"},
+        {"project_id": "GAME-RPG-JP", "project_name": "《幻境物语》日韩二次元专服", "manager": "林娜（日韩市场负责人）", "caliber_name": "次日/7日留存率", "status": "稳定长线"},
+        {"project_id": "GAME-CAS-SEA", "project_name": "《欢乐岛屿》东南亚休闲矩阵", "manager": "周杰（商业化主管）", "caliber_name": "IAA 广告变现 ARPU", "status": "调优期"},
+    ]
+    campaigns = ["Meta 视频素材组-A", "Google UAC 价值出价", "AppLovin 插屏高净值", "TikTok KOL 联动包", "Apple Search Ads 品牌词"]
+    records = []
+    for i in range(total):
+        p = projects[i % len(projects)]
+        spend = round(15000 + (i * 3900) % 55000, 2)
+        rev = round(spend * (0.85 + (i % 6) * 0.14), 2)
+        d7_est = round(rev * 1.18, 2)
+        pending_attr = round(spend * 0.06, 2)
+        status = "归因异常待核" if i % 6 == 5 else ("已归因对齐" if i % 2 == 0 else "回传校准中")
+        records.append({
+            "record_id": f"UA-202610-{i + 1:04d}",
+            "project_id": p["project_id"],
+            "project_name": p["project_name"],
+            "title": f"{campaigns[i % len(campaigns)]} · 计划 #{i + 1}",
+            "owner": ["徐明", "林娜", "周杰"][i % 3],
+            "channel": ["iOS SKAdNetwork", "Android GAID", "PC 官网直充"][i % 3],
+            "metric_primary": spend,
+            "metric_secondary": d7_est,
+            "metric_confirmed": rev,
+            "metric_pending": pending_attr,
+            "rate_display": f"{((rev / spend) * 100):.1f}%",
+            "status": status,
+            "updated_at": f"2026-10-25 {10 + i % 9:02d}:{(i * 9) % 60:02d}",
+            "detail_note": f"已完成 AppsFlyer 与 SKAN 4.0 转化值映射，当前实时回收率 {((rev / spend) * 100):.1f}%。",
+        })
+    return {
+        "meta": {
+            "client_name": client_name,
+            "system_title": f"{client_name} · 全球游戏发行买量与归因中心",
+            "system_subtitle": "跨渠道买量花费汇总 · SKAN/AppsFlyer 归因校准 · LTV 回收预测",
+            "industry": "gaming",
+            "schema_version": "3.1.0",
+            "generated_at": "2026-10-25 14:30:00",
+            "record_count": len(records),
+        },
+        "ui_schema": {
+            "storage_key": f"demo_gaming_{abs(hash(client_name)) % 100000}",
+            "entity_label": "买量投放计划",
+            "search_placeholder": "搜索计划编号 / 素材组 / 游戏区服 / 归因通道...",
+            "modules": [
+                {"key": "overview", "label": "发行大盘", "icon": "📊"},
+                {"key": "ledger", "label": "投放计划与归因明细", "icon": "🎮"},
+                {"key": "reconcile", "label": "渠道账单与坏账核销", "icon": "🧾"},
+                {"key": "rules", "label": "SKAN 映射与止损规则", "icon": "⚙️"},
+            ],
+            "kpis": [
+                {"label": "买量投放总花费", "field": "metric_primary", "format": "money", "color": "default"},
+                {"label": "已归因累计流水", "field": "metric_confirmed", "format": "money", "color": "success"},
+                {"label": "D7 预测总回收", "field": "metric_secondary", "format": "money", "color": "primary"},
+                {"label": "归因延迟/坏账挂账", "field": "metric_pending", "format": "money", "color": "warning"},
+            ],
+            "columns": [
+                {"key": "record_id", "label": "投放计划 ID", "type": "mono"},
+                {"key": "project_name", "label": "游戏项目 / 发行区", "type": "text"},
+                {"key": "title", "label": "广告系列与素材组", "type": "text"},
+                {"key": "channel", "label": "归因通道", "type": "badge"},
+                {"key": "metric_primary", "label": "买量花费", "type": "money"},
+                {"key": "metric_confirmed", "label": "已归因流水", "type": "money"},
+                {"key": "rate_display", "label": "实时 ROI", "type": "mono"},
+                {"key": "metric_pending", "label": "延迟挂账", "type": "money"},
+                {"key": "status", "label": "归因状态", "type": "status"},
+            ],
+            "chart_title": "各发行区买量花费 vs 已归因流水对比",
+            "chart_primary_label": "买量花费",
+            "chart_secondary_label": "已归因流水",
+        },
+        "projects": projects,
+        "records": records,
+        "roles": [
+            {"role_id": "admin", "role_name": "海外发行总监", "user_name": "徐明", "permissions": ["all"], "scope_desc": "拥有全区服买量预算审批、归因校准与止损线配置权限。"},
+            {"role_id": "finance", "role_name": "渠道结算专员", "user_name": "孙洁", "permissions": ["reconcile"], "scope_desc": "负责媒体账单核销与渠道返点对账。"},
+            {"role_id": "operator", "role_name": "投放优化师", "user_name": "周杰", "permissions": ["view"], "scope_desc": "查看负责游戏区的日常投放消耗与 ROI 表现。"},
+        ],
+    }
+
+
+def _build_custom_prd_dataset(client_name: str, rows: int, prd_info: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """根据任意新行业 PRD 文档解析出的真实模块与字段，动态构建非催收通用企业级业务工作台数据集"""
+    total = max(rows, 20)
+    prd_info = prd_info or {}
+    raw_modules = prd_info.get("extracted_modules") or ["核心业务台账", "多源数据核验", "统计分析报表", "规则与权限配置"]
+    raw_fields = prd_info.get("extracted_fields") or ["业务单号", "所属项目", "业务分类", "处理负责人"]
+
+    modules = [{"key": "overview", "label": "工作台总览", "icon": "📊"}]
+    icons = ["📋", "🔍", "🧾", "📈", "⚙️"]
+    mod_keys = ["ledger", "reconcile", "rules"]
+    for idx, mod_name in enumerate(raw_modules[:3]):
+        modules.append({"key": mod_keys[idx], "label": mod_name[:12], "icon": icons[idx % len(icons)]})
+
+    projects = [
+        {"project_id": "PRJ-CORE-01", "project_name": f"{client_name} · 华东业务主线", "manager": "张敏（业务主管）", "caliber_name": "标准业务达成率口径", "status": "运行中"},
+        {"project_id": "PRJ-CORE-02", "project_name": f"{client_name} · 专项协同批次", "manager": "李强（运营负责人）", "caliber_name": "跨部门核验基准口径", "status": "运行中"},
+        {"project_id": "PRJ-CORE-03", "project_name": f"{client_name} · 历史归档与试点线", "manager": "王芳（质量主管）", "caliber_name": "终版审计口径", "status": "运行中"},
+    ]
+    records = []
+    for i in range(total):
+        p = projects[i % len(projects)]
+        val_main = round(10000 + (i * 4200) % 60000, 2)
+        val_done = round(val_main * (0.45 + (i % 5) * 0.1), 2)
+        val_pend = round(max(0.0, val_main - val_done), 2)
+        records.append({
+            "record_id": f"BIZ-202610-{i + 1:04d}",
+            "project_id": p["project_id"],
+            "project_name": p["project_name"],
+            "title": f"{raw_fields[0] if raw_fields else '业务单据'} #{i + 101}（{raw_modules[i % len(raw_modules)][:8]}）",
+            "owner": ["张敏", "李强", "王芳", "赵磊"][i % 4],
+            "channel": raw_modules[i % len(raw_modules)][:10],
+            "metric_primary": val_main,
+            "metric_secondary": round(val_main * 0.12, 2),
+            "metric_confirmed": val_done,
+            "metric_pending": val_pend,
+            "rate_display": f"{((val_done / val_main) * 100):.1f}%",
+            "status": "待人工核验" if i % 5 == 3 else ("已核验生效" if i % 2 == 0 else "处理中"),
+            "updated_at": f"2026-10-25 {9 + i % 9:02d}:{(i * 8) % 60:02d}",
+            "detail_note": f"依据《{prd_info.get('prd_source', '需求说明书')}》规则自动抽取并完成字段标准化校验。",
+        })
+
+    return {
+        "meta": {
+            "client_name": client_name,
+            "system_title": f"{client_name} · 智能业务数据工作台",
+            "system_subtitle": "需求驱动动态建模 · 多源业务台账 · 异常人工核验 · 统计报表与规则配置",
+            "industry": "custom-prd",
+            "schema_version": "3.1.0",
+            "generated_at": "2026-10-25 14:30:00",
+            "record_count": len(records),
+            "prd_modules": raw_modules,
+            "prd_fields": raw_fields,
+        },
+        "ui_schema": {
+            "storage_key": f"demo_custom_{abs(hash(client_name)) % 100000}",
+            "entity_label": "核心业务单据",
+            "search_placeholder": "搜索单号 / 业务事项 / 所属条线 / 负责人...",
+            "modules": modules,
+            "kpis": [
+                {"label": "业务计划总规模", "field": "metric_primary", "format": "money", "color": "default"},
+                {"label": "已核验完成规模", "field": "metric_confirmed", "format": "money", "color": "success"},
+                {"label": "待处理/待核验金额", "field": "metric_pending", "format": "money", "color": "warning"},
+                {"label": "配套核销/服务基数", "field": "metric_secondary", "format": "money", "color": "primary"},
+            ],
+            "columns": [
+                {"key": "record_id", "label": "业务单号", "type": "mono"},
+                {"key": "project_name", "label": "所属业务条线", "type": "text"},
+                {"key": "title", "label": raw_fields[0] if len(raw_fields) > 0 else "业务事项名称", "type": "text"},
+                {"key": "channel", "label": "所属流程环节", "type": "badge"},
+                {"key": "metric_primary", "label": "计划/原始总额", "type": "money"},
+                {"key": "metric_confirmed", "label": "已核验完成", "type": "money"},
+                {"key": "rate_display", "label": "完成率", "type": "mono"},
+                {"key": "metric_pending", "label": "待核验余量", "type": "money"},
+                {"key": "status", "label": "当前状态", "type": "status"},
+            ],
+            "chart_title": "各业务条线计划规模 vs 已核验完成对比",
+            "chart_primary_label": "计划规模",
+            "chart_secondary_label": "已核验完成",
+        },
+        "projects": projects,
+        "records": records,
+        "roles": [
+            {"role_id": "admin", "role_name": "系统管理员", "user_name": "张敏", "permissions": ["all"], "scope_desc": "拥有全业务条线数据视野、异常核验审批与规则配置权限。"},
+            {"role_id": "finance", "role_name": "核验专员", "user_name": "李强", "permissions": ["reconcile"], "scope_desc": "负责待核验单据人工确认与数据修正确认。"},
+            {"role_id": "operator", "role_name": "一线业务员", "user_name": "王芳", "permissions": ["view"], "scope_desc": "查看所属业务单据状态与导出受控视图。"},
+        ],
+    }
+
+
+def generate_dataset(
+    client_name: str,
+    industry: str,
+    rows: int = 40,
+    prd_info: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """对外统一调用的数据集生成入口：按行业路由至独立生产级模型"""
     if industry == "collection-datacenter":
         return _build_collection_datacenter_dataset(client_name, rows)
-    return _build_generic_enterprise_dataset(client_name, industry, rows)
+    if industry == "ecommerce":
+        return _build_ecommerce_dataset(client_name, rows)
+    if industry == "cloud-finops":
+        return _build_cloud_finops_dataset(client_name, rows)
+    if industry == "gaming":
+        return _build_gaming_dataset(client_name, rows)
+    return _build_custom_prd_dataset(client_name, rows, prd_info=prd_info)
 
 
 def write_outputs(payload: Dict[str, Any], json_path: Path, js_path: Path | None = None) -> None:
@@ -1367,22 +1797,24 @@ def write_outputs(payload: Dict[str, Any], json_path: Path, js_path: Path | None
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成真实、无噪音的客户演示业务种子数据 (v3.0.0)")
-    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动提取客户名与行业模型）")
+    parser = argparse.ArgumentParser(description="生成真实、无噪音的客户演示业务种子数据 (v3.1.0)")
+    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动解析客户名、行业模型与业务模块）")
     parser.add_argument("--client", default="", help="客户名称，例如：测试企业（若传入 --prd 可自动识别）")
     parser.add_argument(
         "--industry",
         default="",
-        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
+        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming", "custom-prd"],
         help="所属行业数据模型模板",
     )
-    parser.add_argument("--rows", type=int, default=40, help="核心案件/业务明细记录条数（默认 40）")
-    parser.add_argument("--output", required=True, help="输出 JSON 文件路径 (如 seed_data.json)")
-    parser.add_argument("--js-output", default="", help="可选：输出挂载至 window.__DEMO_SEED_DATA__ 的 JS 文件路径")
+    parser.add_argument("--rows", type=int, default=40, help="核心业务明细记录条数（默认 40）")
+    parser.add_argument("--output-dir", default="", help="输出目录路径（自动生成 seed_data.json 与 demo_data.js）")
+    parser.add_argument("--output", default="", help="兼容参数：输出 JSON 文件路径 (如 seed_data.json)")
+    parser.add_argument("--js-output", default="", help="兼容参数：输出挂载至 window.__DEMO_SEED_DATA__ 的 JS 文件路径")
 
     args = parser.parse_args()
     client_name = args.client.strip()
     industry = args.industry.strip()
+    prd_info: Dict[str, Any] | None = None
 
     if args.prd:
         prd_info = parse_prd_document(Path(args.prd))
@@ -1396,11 +1828,20 @@ def main() -> None:
     if not industry:
         industry = "collection-datacenter"
 
-    payload = generate_dataset(client_name, industry, args.rows)
-    json_path = Path(args.output)
-    js_path = Path(args.js_output) if args.js_output else None
+    if args.output_dir:
+        out_dir = Path(args.output_dir)
+        json_path = out_dir / "seed_data.json"
+        js_path = out_dir / "demo_data.js"
+    elif args.output:
+        json_path = Path(args.output)
+        js_path = Path(args.js_output) if args.js_output else None
+    else:
+        parser.error("请提供 --output-dir <目录> 或 --output <JSON文件路径>")
+
+    payload = generate_dataset(client_name, industry, args.rows, prd_info=prd_info)
     write_outputs(payload, json_path, js_path)
-    print(f"[OK] 已生成客户业务种子数据：{json_path}（客户：{client_name}，行业：{industry}，共 {len(payload['cases'])} 条核心案件记录）")
+    row_count = len(payload.get("cases") or payload.get("records") or [])
+    print(f"[OK] 已生成客户业务种子数据：{json_path}（客户：{client_name}，行业：{industry}，共 {row_count} 条核心业务记录）")
 
 
 if __name__ == "__main__":
