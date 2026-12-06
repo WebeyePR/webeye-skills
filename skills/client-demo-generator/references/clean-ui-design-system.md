@@ -51,10 +51,13 @@
   --info: #0284C7;
   --info-bg: #E0F2FE;
   
-  /* 文本层级 */
+  /* 文本层级与三字号克制排版 (3-Size Body Discipline, >= 13px) */
   --text-main: #0F172A;      /* 主标题、核心数值 */
   --text-secondary: #475569; /* 正文、表格内容 */
   --text-muted: #64748B;     /* 辅助说明、表头标签 */
+  --text-heading: 18px;
+  --text-body: 14px;
+  --text-sm: 13px;
   
   /* 圆角与阴影 */
   --radius-lg: 12px;
@@ -66,18 +69,21 @@
 }
 ```
 
-- **字体规范**：正文使用 `'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`；金额、批次号、案件编号、时间等数字列必须添加 `font-variant-numeric: tabular-nums;` 确保上下严格对齐。
+- **字体与动效洁癖规范**：
+  - 正文使用 `'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`；金额、批次号、案件编号、时间等数字列必须添加 `font-variant-numeric: tabular-nums;` 确保上下严格对齐。
+  - 严禁使用 `transition: all`，必须显式声明过渡属性（如 `transition: background-color 0.15s ease, border-color 0.15s ease;`），并始终附带 `@media (prefers-reduced-motion: reduce)` 无障碍降级。
+  - **图多字少与零容器堆砌**：严禁使用顶部说明条（`.context-strip`）与长句副标题（`.card-subtitle`）；每个业务视图必须配置 **2+ 个原生零依赖 SVG 可视化图表**（Donut / Horizontal Bar / Funnel / Sparkline），支持点击图表扇区或柱条直接过滤列表；Drawer 抽屉内部使用扁平分割 `.drawer-section`，严禁 `card-in-card` 嵌套；主表格严格控制在 **5–7 列单行截断**。
 
 ---
 
 ## 3. 页面骨架与交互纵深标准
 
-### 3.1 顶部全局上下文栏 (Top Context Bar)
-- 左侧：当前模块名称 + 一句话业务职责说明。
-- 右侧：
+### 3.1 顶部全局上下文栏 (Top Context Bar) 与左下角账号弹窗 (Account Popover)
+- 左侧导航栏底部：放置真实 SaaS **账号头像触发器 + 上拉弹窗 (`.account-popover`)**，用于切换当前登录岗位权限与恢复初始业务数据，避免在顶栏暴露“演示角色切换/重置演示数据”等违和控件。
+- 顶栏右侧：
   - **当前资方/项目选择器**（如：`全部获准项目` / `江苏银行·个贷M3专案` / `海尔消费金融·委外批次` / `平安普惠·车贷专项`），切换项目时全站数据、指标口径与规则包联动过滤。
-  - **当前登录身份切换器**（如：`数据中心管理员` / `项目运营主管` / `财务对账专员` / `合规复核员`），用于自然演示不同岗位的数据视野与操作权限。
-  - **导出当前报表 (`CSV`)** 与 **重置演示数据** 按钮。
+  - **导出当前报表 (`CSV`)** 按钮（仅单行短标签，禁止折行）。
+- 状态筛选与口径切换：优先使用 **Segmented Control 分段控件**（`.segmented` / `.segmented-btn`），禁止堆砌长排实心按钮墙。
 
 ### 3.2 核心业务模块视图 (4~6 个高内聚业务模块)
 每个业务模块内部保持清爽的三段式呼吸感：
