@@ -1022,6 +1022,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .nav-list {
         order: 3;
+        flex: 0 0 100%;
         width: 100%;
         justify-content: flex-start;
         padding-bottom: 2px;
