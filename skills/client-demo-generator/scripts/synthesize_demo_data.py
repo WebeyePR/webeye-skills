@@ -37,16 +37,27 @@ def parse_prd_document(prd_path: Path) -> Dict[str, Any]:
     path_and_title = f"{prd_path} {text[:1000]}"
     client_name = "企业客户"
 
-    # 优先识别路径或标题中的客户名称
+    # 优先识别路径或一级标题中的客户名称
     known_clients = ["测试企业", "海尔消费金融", "江苏银行", "平安普惠", "招联金融"]
     for candidate in known_clients:
         if candidate in path_and_title:
             client_name = candidate
             break
     else:
-        match = re.search(r"([\u4e00-\u9fa5A-Za-z0-9]{2,10}?)(?:AI|数据中心|办公|系统|平台|项目|需求)", path_and_title)
-        if match:
-            client_name = match.group(1)
+        # 优先匹配 Markdown 一级标题 `# 客户名 · 系统名` 或 `# 客户名系统需求说明书`
+        h1_match = re.search(r"^#\s+([^\n]+)", text, flags=re.MULTILINE)
+        if h1_match:
+            h1 = h1_match.group(1).strip()
+            if "·" in h1:
+                client_name = h1.split("·", 1)[0].strip()[:16]
+            else:
+                m2 = re.match(r"^([\u4e00-\u9fa5A-Za-z0-9]{2,12}?)(?:智慧|AI|数据|办公|系统|平台|项目|需求)", h1)
+                if m2:
+                    client_name = m2.group(1)
+        if client_name == "企业客户":
+            match = re.search(r"([\u4e00-\u9fa5A-Za-z0-9]{2,10}?)(?:AI|数据中心|办公|系统|平台|项目|需求)", path_and_title)
+            if match:
+                client_name = match.group(1)
 
     # 根据正文业务实体词密度判定行业模型（不再默认盲目落入催收）
     scores = {
@@ -601,25 +612,26 @@ def _build_collection_datacenter_dataset(client_name: str, rows: int) -> Dict[st
         interest_fee = round(principal * (0.12 + (idx % 5) * 0.03), 2)
         total_debt = round(principal + interest_fee, 2)
 
+        repay_bucket = (idx + idx // len(projects)) % 4
         if adm_status == "硬性阻断":
             repaid = 0.0
             pending_repaid = 0.0
             col_status = "暂停催收"
             assigned_col = "未分配（已阻断）"
             assigned_grp = "—"
-        elif idx % 4 == 3:
+        elif repay_bucket == 3:
             repaid = principal
             pending_repaid = 0.0
             col_status = "已结清"
             assigned_col = col_primary["name"]
             assigned_grp = col_primary["group_name"]
-        elif idx % 4 == 2:
+        elif repay_bucket == 2:
             repaid = round(principal * 0.35, 2)
             pending_repaid = round(principal * 0.15, 2)
             col_status = "部分回款"
             assigned_col = col_primary["name"]
             assigned_grp = col_primary["group_name"]
-        elif idx % 4 == 1:
+        elif repay_bucket == 1:
             repaid = 0.0
             pending_repaid = round(principal * 0.25, 2)
             col_status = "承诺还款(PTP)"
@@ -1685,7 +1697,11 @@ def _build_custom_prd_dataset(client_name: str, rows: int, prd_info: Dict[str, A
     icons = ["📋", "🔍", "🧾", "📈", "⚙️"]
     mod_keys = ["ledger", "reconcile", "rules"]
     for idx, mod_name in enumerate(raw_modules[:3]):
-        modules.append({"key": mod_keys[idx], "label": mod_name[:12], "icon": icons[idx % len(icons)]})
+        modules.append({"key": mod_keys[idx], "label": mod_name[:14], "icon": icons[idx % len(icons)]})
+
+    # 优先挑选非编号类的实体字段作为业务事项列标题
+    semantic_fields = [f for f in raw_fields if not any(k in f for k in ["编号", "单号", "ID", "序号"])]
+    title_field_label = semantic_fields[0] if semantic_fields else (raw_fields[0] if raw_fields else "业务事项名称")
 
     projects = [
         {"project_id": "PRJ-CORE-01", "project_name": f"{client_name} · 华东业务主线", "manager": "张敏（业务主管）", "caliber_name": "标准业务达成率口径", "status": "运行中"},
@@ -1702,7 +1718,7 @@ def _build_custom_prd_dataset(client_name: str, rows: int, prd_info: Dict[str, A
             "record_id": f"BIZ-202610-{i + 1:04d}",
             "project_id": p["project_id"],
             "project_name": p["project_name"],
-            "title": f"{raw_fields[0] if raw_fields else '业务单据'} #{i + 101}（{raw_modules[i % len(raw_modules)][:8]}）",
+            "title": f"{title_field_label} #{i + 101}（{raw_modules[i % len(raw_modules)][:10]}）",
             "owner": ["张敏", "李强", "王芳", "赵磊"][i % 4],
             "channel": raw_modules[i % len(raw_modules)][:10],
             "metric_primary": val_main,
@@ -1741,7 +1757,7 @@ def _build_custom_prd_dataset(client_name: str, rows: int, prd_info: Dict[str, A
             "columns": [
                 {"key": "record_id", "label": "业务单号", "type": "mono"},
                 {"key": "project_name", "label": "所属业务条线", "type": "text"},
-                {"key": "title", "label": raw_fields[0] if len(raw_fields) > 0 else "业务事项名称", "type": "text"},
+                {"key": "title", "label": title_field_label, "type": "text"},
                 {"key": "channel", "label": "所属流程环节", "type": "badge"},
                 {"key": "metric_primary", "label": "计划/原始总额", "type": "money"},
                 {"key": "metric_confirmed", "label": "已核验完成", "type": "money"},

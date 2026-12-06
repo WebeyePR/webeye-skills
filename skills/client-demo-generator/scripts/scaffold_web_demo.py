@@ -86,7 +86,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     /* 整体双栏应用骨架 */
     .app-shell {
       display: grid;
-      grid-template-columns: 220px 1fr;
+      grid-template-columns: 236px 1fr;
       min-height: 100vh;
     }
 
@@ -199,6 +199,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-radius: 999px;
       background: var(--surface-hover);
       color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .nav-item.active .nav-badge {
@@ -246,11 +248,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 10px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 15;
@@ -259,20 +261,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
+      gap: 10px;
+      flex-wrap: nowrap;
+      min-width: 0;
     }
 
     .page-heading {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       color: var(--text-main);
+      white-space: nowrap;
     }
 
     .control-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .control-label {
@@ -283,14 +287,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .select-input, .text-input {
-      height: 34px;
-      padding: 0 11px;
+      height: 32px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--text-main);
-      font-size: 13px;
+      font-size: 12.5px;
       outline: none;
+      max-width: 210px;
       transition: border-color 0.15s ease;
     }
 
@@ -300,14 +305,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .search-input {
-      width: 230px;
+      width: 185px;
     }
 
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 8px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
 
     /* 通用按钮体系 */
@@ -1593,11 +1599,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       html += '</div>';
 
       if (mod === "overview") {
+        const leftParts = projects.map(function(p) { return p.project_name.split("·")[0].trim(); });
+        const allLeftSame = leftParts.length > 1 && leftParts.every(function(x) { return x === leftParts[0]; });
         const chartItems = projects.map(function(p) {
           const sub = (d.records || []).filter(function(r) { return r.project_id === p.project_id; });
           let vA = 0, vB = 0;
           sub.forEach(function(r) { vA += Number(r.metric_primary || 0); vB += Number(r.metric_confirmed || 0); });
-          return { name: p.project_name, shortName: p.project_name.split("·")[0].trim(), subLabel: sub.length + " 笔", valA: vA, valB: vB };
+          const parts = p.project_name.split("·");
+          const shortName = (allLeftSame && parts.length > 1) ? parts[1].trim() : parts[0].trim();
+          return { name: p.project_name, shortName: shortName, subLabel: sub.length + " 笔", valA: vA, valB: vB };
         });
         html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
           '<div class="card-title">' + escapeHtml(schema.chart_title || "各条线核心指标对比") + '</div>' +
