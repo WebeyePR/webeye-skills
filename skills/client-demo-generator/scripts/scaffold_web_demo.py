@@ -999,6 +999,106 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin-bottom: 18px;
     }
 
+    /* 全景业务流水线视觉舞台 (Visual Stage - 呼应标杆悬浮卡片+虚线锚点美学) */
+    .visual-stage {
+      position: relative;
+      background: radial-gradient(circle at 1px 1px, #E2E8F0 1px, transparent 0) 0 0 / 22px 22px, linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px 22px;
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+
+    .visual-stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .visual-stage-nodes {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      z-index: 2;
+    }
+
+    .visual-stage-nodes.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .stage-node-card {
+      position: relative;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .stage-node-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--primary) 24%, transparent);
+    }
+
+    .stage-node-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .stage-node-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stage-node-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+      flex-shrink: 0;
+    }
+
+    .stage-node-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .stage-node-meta {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-connector {
+      width: 100%;
+      height: 22px;
+      display: block;
+      margin-bottom: -8px;
+    }
+
     .chart-grid-bento {
       display: grid;
       grid-template-columns: 1.42fr 1fr;
@@ -1186,6 +1286,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .grid-2, .chart-grid-2, .chart-grid-bento, .source-compare-box {
         grid-template-columns: 1fr;
       }
+      .visual-stage-nodes, .visual-stage-nodes.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stage-connector {
+        display: none;
+      }
       .topbar {
         flex-wrap: wrap;
         gap: 10px;
@@ -1246,7 +1352,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         max-width: 100%;
         overflow-x: auto;
       }
-      .kpi-grid, .collector-grid, .kv-grid {
+      .kpi-grid, .collector-grid, .kv-grid, .visual-stage-nodes, .visual-stage-nodes.cols-4 {
         grid-template-columns: 1fr;
       }
       .kpi-card + .kpi-card::before {
@@ -1741,13 +1847,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:245px;display:block">' +
         '<defs>' +
-          '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="1"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0.72"/></linearGradient>' +
-          '<linearGradient id="' + gradGreenId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#15803D" stop-opacity="0.95"/><stop offset="100%" stop-color="#15803D" stop-opacity="0.68"/></linearGradient>' +
+          '<linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + primaryColor + '" stop-opacity="0.95"/><stop offset="100%" stop-color="' + primaryColor + '" stop-opacity="0.65"/></linearGradient>' +
+          '<linearGradient id="' + gradGreenId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94A3B8" stop-opacity="0.88"/><stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.65"/></linearGradient>' +
         '</defs>';
-      // 图例
+      // 图例（同色系主色 + 冷石板灰，消除红绿灯高饱和撞色）
       svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="' + primaryColor + '" />' +
              '<text x="' + (padL + 15) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelA) + '</text>' +
-             '<rect x="' + (padL + 145) + '" y="6" width="10" height="10" rx="2" fill="#15803D" />' +
+             '<rect x="' + (padL + 145) + '" y="6" width="10" height="10" rx="2" fill="#94A3B8" />' +
              '<text x="' + (padL + 160) + '" y="15" font-size="12" fill="#475569">' + escapeHtml(labelB) + '</text>';
 
       // 横向网格线
@@ -1777,7 +1883,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                '<rect class="svg-interactive" x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="5" fill="url(#' + gradGreenId + ')"' +
                  ' data-tt-title="' + escapeHtml(it.name) + ' · ' + escapeHtml(labelB) + '" data-tt-val="' + escapeHtml(txtB) + '" data-tt-meta="' + escapeHtml(it.subLabel || "") + '"' +
                  ' onmouseenter="showChartTooltip(event, this)" onmousemove="moveChartTooltip(event)" onmouseleave="hideChartTooltip()"></rect>' +
-               '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="#15803D" font-weight="600">' + txtB + '</text>' +
+               '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" fill="#475569" font-weight="600">' + txtB + '</text>' +
                '<text x="' + cx.toFixed(1) + '" y="' + (h - 23) + '" text-anchor="middle" font-size="12" fill="#334155" font-weight="600">' + escapeHtml(it.shortName || it.name) + '</text>' +
                '<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="11.5" fill="#526075">' + escapeHtml(it.subLabel || "") + '</text>';
       });
@@ -2257,10 +2363,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const projects = d.projects || [];
       const mod = appState.activeModule || "overview";
 
-      // 计算通用 4 张 KPI（内嵌 Sparkline，无装饰性胶囊）
+      // 渲染通用业务流全景舞台 + 4 张同色系 KPI 指标带
       const kpis = schema.kpis || [];
-      const sparkColors = [getThemePrimary(), "#15803D", "#B45309", "#0369A1"];
-      let html = '<div class="kpi-grid">';
+      const sparkColors = [getThemePrimary(), "#64748B", getThemePrimary(), "#94A3B8"];
+      let sumPrim = 0, sumConf = 0, sumPend = 0;
+      records.forEach(function(r) {
+        sumPrim += Number(r.metric_primary || 0);
+        sumConf += Number(r.metric_confirmed || 0);
+        sumPend += Number(r.metric_pending || 0);
+      });
+      let html = "";
+      if (mod === "overview") {
+        html += '<section class="visual-stage">' +
+          '<div class="visual-stage-head">' +
+            '<div class="card-title">业务全景流转拓扑</div>' +
+            '<span class="cell-muted">点击任意环节节点直达对应模块</span>' +
+          '</div>' +
+          '<svg class="stage-connector" viewBox="0 0 1000 22" preserveAspectRatio="none">' +
+            '<line x1="125" y1="11" x2="875" y2="11" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5" />' +
+            '<circle cx="125" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+            '<circle cx="375" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+            '<circle cx="625" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+            '<circle cx="875" cy="11" r="4" fill="#64748B" />' +
+          '</svg>' +
+          '<div class="visual-stage-nodes cols-4">' +
+            '<button class="stage-node-card" onclick="switchModule(\'rules\')"><div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>业务条线</span></div><div class="stage-node-val num">' + projects.length + ' 条线</div><div class="stage-node-meta">统一核算口径纳管</div></button>' +
+            '<button class="stage-node-card" onclick="switchModule(\'ledger\')"><div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>明细归集</span></div><div class="stage-node-val num">' + records.length + ' 笔</div><div class="stage-node-meta">总规模 ' + formatWan(sumPrim) + '</div></button>' +
+            '<button class="stage-node-card" onclick="setGenericStatusFilter(\'ALL\')"><div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>已核验确认</span></div><div class="stage-node-val num">' + formatWan(sumConf) + '</div><div class="stage-node-meta">完成率 ' + (sumPrim > 0 ? ((sumConf / sumPrim) * 100).toFixed(1) : "0.0") + '%</div></button>' +
+            '<button class="stage-node-card" onclick="switchModule(\'reconcile\')"><div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot" style="background:#64748B"></span>待核销差异</span></div><div class="stage-node-val num">' + formatWan(sumPend) + '</div><div class="stage-node-meta">自动联动下游对账</div></button>' +
+          '</div>' +
+        '</section>';
+      }
+
+      html += '<div class="kpi-grid">';
       kpis.forEach(function(k, kIdx) {
         let sum = 0;
         const vals = [];
@@ -2269,7 +2404,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           sum += v;
           if (idx < 8) vals.push(v);
         });
-        const colorStyle = k.color === "success" ? "color:var(--success)" : (k.color === "warning" ? "color:var(--warning)" : (k.color === "primary" ? "color:var(--primary)" : ""));
+        const colorStyle = k.color === "warning" ? "color:var(--warning)" : (k.color === "primary" ? "color:var(--primary)" : "");
         html += '<div class="kpi-card">' +
           '<div class="kpi-label"><span>' + escapeHtml(k.label) + '</span></div>' +
           '<div class="kpi-top-row">' +
@@ -2281,13 +2416,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       html += '</div>';
 
-      // 状态分布数据（用于环形图联动）
+      // 状态分布数据（同色系降噪梯度）
       const statusCounts = {};
       records.forEach(function(r) {
         const st = r.status || "处理中";
         statusCounts[st] = (statusCounts[st] || 0) + 1;
       });
-      const palette = ["#15803D", getThemePrimary(), "#B45309", "#B91C1C", "#0369A1"];
+      const palette = [getThemePrimary(), "#64748B", "#94A3B8", "#CBD5E1", "#334155"];
       const donutSegments = Object.keys(statusCounts).map(function(st, i) {
         return { label: st, value: statusCounts[st], color: palette[i % palette.length], filterKey: st };
       });
@@ -2499,8 +2634,55 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const pendingCompCount = comps.filter(function(c) { return c.review_status === "待人工复核"; }).length;
       const openRiskCount = risks.filter(function(rk) { return rk.status !== "已闭环归档"; }).length;
 
-      // 渲染 4 张核心 KPI 卡片（内嵌 Sparkline，零装饰性胶囊）
-      let html = '<div class="kpi-grid">' +
+      const passCnt = cases.filter(function(c) { return c.admission_status === "准入通过"; }).length;
+      const pendingAdmCnt = cases.filter(function(c) { return c.admission_status === "待人工确认"; }).length;
+      const reportsCount = (d.reports || []).filter(matchesGlobalFilter).length;
+
+      // 渲染全链路全景视觉舞台（悬空节点卡 + 虚线飞线连接锚点，点击直达模块）
+      let html = '<section class="visual-stage">' +
+        '<div class="visual-stage-head">' +
+          '<div class="card-title">数据中心全链路实时流水线</div>' +
+          '<span class="cell-muted">点击任意环节节点下钻处理</span>' +
+        '</div>' +
+        '<svg class="stage-connector" viewBox="0 0 1000 22" preserveAspectRatio="none">' +
+          '<line x1="100" y1="11" x2="900" y2="11" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 5" />' +
+          '<circle cx="100" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+          '<circle cx="300" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+          '<circle cx="500" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+          '<circle cx="700" cy="11" r="4" fill="' + getThemePrimary() + '" />' +
+          '<circle cx="900" cy="11" r="4" fill="#64748B" />' +
+        '</svg>' +
+        '<div class="visual-stage-nodes">' +
+          '<button class="stage-node-card" onclick="switchModule(\'ingestion\')">' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>多源资料采集</span></div>' +
+            '<div class="stage-node-val num">' + totalIngestedRows.toLocaleString("zh-CN") + ' 行</div>' +
+            '<div class="stage-node-meta">' + batches.length + ' 个接入批次</div>' +
+          '</button>' +
+          '<button class="stage-node-card" onclick="switchModule(\'ingestion\')">' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>标准化清洗</span></div>' +
+            '<div class="stage-node-val num">' + totalZeroFixed + ' 处</div>' +
+            '<div class="stage-node-meta">前导零与字段自动纠偏</div>' +
+          '</button>' +
+          '<button class="stage-node-card" onclick="switchModule(\'assignment\')">' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>准入与合规</span></div>' +
+            '<div class="stage-node-val num">' + passCnt + ' / ' + cases.length + ' 户</div>' +
+            '<div class="stage-node-meta">阻断 ' + blockedCaseCount + ' · 合规待核 ' + pendingCompCount + '</div>' +
+          '</button>' +
+          '<button class="stage-node-card" onclick="switchModule(\'assignment\')">' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot"></span>智能分池分案</span></div>' +
+            '<div class="stage-node-val num">' + formatWan(principalSum) + '</div>' +
+            '<div class="stage-node-meta">' + (d.projects || []).length + ' 个甲方专案在管</div>' +
+          '</button>' +
+          '<button class="stage-node-card" onclick="switchModule(\'reconciliation\')">' +
+            '<div class="stage-node-top"><span class="stage-node-step"><span class="stage-node-dot" style="background:#64748B"></span>对账与发布</span></div>' +
+            '<div class="stage-node-val num">' + reportsCount + ' 份报表</div>' +
+            '<div class="stage-node-meta">待裁定差异 ' + pendingReconCount + ' 笔</div>' +
+          '</button>' +
+        '</div>' +
+      '</section>';
+
+      // 渲染 4 项同色系克制 KPI 指标带（告别高饱和多色块）
+      html += '<div class="kpi-grid">' +
         '<div class="kpi-card">' +
           '<div class="kpi-label"><span>在管委案本金总额</span></div>' +
           '<div class="kpi-top-row">' +
@@ -2512,8 +2694,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '<div class="kpi-card">' +
           '<div class="kpi-label"><span>已对账确认实收回款</span></div>' +
           '<div class="kpi-top-row">' +
-            '<div class="kpi-value num" style="color:var(--success)">' + formatMoney(repaidSum) + '</div>' +
-            renderSvgSparkline([28, 34, 39, 44, 49, Math.round(repaidSum / 10000)], "#16A34A") +
+            '<div class="kpi-value num" style="color:var(--primary)">' + formatMoney(repaidSum) + '</div>' +
+            renderSvgSparkline([28, 34, 39, 44, 49, Math.round(repaidSum / 10000)], "#64748B") +
           '</div>' +
           '<div class="kpi-sub"><span>本金口径 ' + principalRate + '% · 待对账 ' + formatWan(pendingRepaidSum) + '</span></div>' +
         '</div>' +
@@ -2521,7 +2703,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div class="kpi-label"><span>多源入库记录总量</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num">' + totalIngestedRows.toLocaleString("zh-CN") + '</div>' +
-            renderSvgSparkline([820, 1450, 2100, 2950, 3680, totalIngestedRows], "#0284C7") +
+            renderSvgSparkline([820, 1450, 2100, 2950, 3680, totalIngestedRows], getThemePrimary()) +
           '</div>' +
           '<div class="kpi-sub"><span>' + batches.length + ' 个批次 · 修复前导零 ' + totalZeroFixed + ' 处</span></div>' +
         '</div>' +
@@ -2529,19 +2711,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div class="kpi-label"><span>待核查与风险事项</span></div>' +
           '<div class="kpi-top-row">' +
             '<div class="kpi-value num" style="color:' + (pendingReconCount + pendingCompCount + openRiskCount > 0 ? 'var(--warning)' : 'var(--text-main)') + '">' + (pendingReconCount + pendingCompCount + openRiskCount) + ' 项</div>' +
-            renderSvgSparkline([16, 14, 15, 12, 11, pendingReconCount + pendingCompCount + openRiskCount], "#D97706") +
+            renderSvgSparkline([16, 14, 15, 12, 11, pendingReconCount + pendingCompCount + openRiskCount], "#94A3B8") +
           '</div>' +
           '<div class="kpi-sub"><span>对账 ' + pendingReconCount + ' · 合规 ' + pendingCompCount + ' · 风险 ' + openRiskCount + '</span></div>' +
         '</div>' +
       '</div>';
 
-      // 中部三联可视化：分组柱状图 + 案件准入分布环形图
-      const passCnt = cases.filter(function(c) { return c.admission_status === "准入通过"; }).length;
-      const pendingAdmCnt = cases.filter(function(c) { return c.admission_status === "待人工确认"; }).length;
+      // 中部非对称 Bento 可视化：同色系主柱图 + 单色阶准入环形图
       const donutSegments = [
-        { label: "准入通过", value: passCnt, color: "#16A34A", filterKey: "ALL" },
-        { label: "待人工确认", value: pendingAdmCnt, color: "#D97706", filterKey: "PENDING_RECON" },
-        { label: "硬性阻断", value: blockedCaseCount, color: "#DC2626", filterKey: "BLOCKED" }
+        { label: "准入通过", value: passCnt, color: getThemePrimary(), filterKey: "ALL" },
+        { label: "待人工确认", value: pendingAdmCnt, color: "#64748B", filterKey: "PENDING_RECON" },
+        { label: "硬性阻断", value: blockedCaseCount, color: "#CBD5E1", filterKey: "BLOCKED" }
       ];
 
       html += '<div class="chart-grid-bento">' +
