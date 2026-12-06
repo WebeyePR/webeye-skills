@@ -403,7 +403,7 @@ def main() -> None:
         print("[FAIL] 质量审计未通过，请根据上述失败项修复后再交付。")
         sys.exit(1)
 
-    print("[OK] 全部 9 项质量与纯净度门禁审计 100% 通过！")
+    print(f"[OK] 全部 {len(results)} 项质量与纯净度门禁审计 100% 通过！")
 
 
 if __name__ == "__main__":
