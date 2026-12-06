@@ -86,28 +86,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-feature-settings: "tnum";
     }
 
-    /* 整体双栏应用骨架 */
+    /* 整体单栏居中高呼吸感 SaaS 骨架 (融合 gemini-frontend-design Masthead 范式) */
     .app-shell {
-      display: grid;
-      grid-template-columns: 236px 1fr;
+      display: flex;
+      flex-direction: column;
       min-height: 100vh;
     }
 
-    /* 左侧企业导航栏 */
+    /* 顶部单行 Masthead 导航栏 */
     .sidebar {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
       position: sticky;
       top: 0;
-      height: 100vh;
-      z-index: 20;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .masthead-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 28px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
     }
 
     .brand-header {
-      padding: 18px 18px 14px;
-      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .brand-logo-row {
@@ -117,9 +126,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .brand-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
       background: var(--primary);
       color: #FFFFFF;
       display: flex;
@@ -127,52 +136,49 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       justify-content: center;
       font-weight: 700;
       font-size: var(--text-body);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
       flex-shrink: 0;
     }
 
     .brand-title {
-      font-size: var(--text-body);
+      font-size: var(--text-heading);
       font-weight: 700;
       color: var(--text-main);
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+      white-space: nowrap;
     }
 
     .brand-sub {
-      font-size: var(--text-sm);
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .nav-section-label {
-      padding: 16px 18px 8px;
-      font-size: var(--text-sm);
-      font-weight: 600;
-      color: var(--text-muted);
+      display: none;
     }
 
     .nav-list {
       list-style: none;
-      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
       flex: 1;
-      overflow-y: auto;
+      justify-content: center;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-list::-webkit-scrollbar {
+      display: none;
     }
 
     .nav-item {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 10px 12px;
-      margin-bottom: 4px;
+      gap: 6px;
+      padding: 7px 13px;
       border: none;
       background: transparent;
-      border-radius: var(--radius-sm);
+      border-radius: 7px;
       color: var(--text-secondary);
       font-size: var(--text-body);
       font-weight: 500;
       cursor: pointer;
-      text-align: left;
+      white-space: nowrap;
       transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -190,7 +196,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .nav-item-left {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 6px;
     }
 
     .nav-badge {
@@ -213,20 +219,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--warning);
     }
 
-    .sidebar-footer {
-      padding: 12px 14px;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
+    .account-menu-wrap {
       position: relative;
+      flex-shrink: 0;
     }
 
     .account-trigger {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      padding: 8px 10px;
+      gap: 8px;
+      padding: 5px 8px;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
       background: transparent;
@@ -256,7 +258,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .account-meta {
       min-width: 0;
-      flex: 1;
+      max-width: 140px;
     }
 
     .role-pill-current {
@@ -280,9 +282,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .account-popover {
       position: absolute;
-      left: 12px;
-      right: 12px;
-      bottom: 68px;
+      right: 0;
+      top: 48px;
+      width: 240px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
@@ -332,25 +334,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin: 6px 0;
     }
 
-    /* 右侧主工作区 */
+    /* 居中主工作区容器 */
     .main-area {
+      flex: 1;
       display: flex;
       flex-direction: column;
       min-width: 0;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 28px 52px;
     }
 
-    /* 顶部全局工具栏 */
+    /* 工作区上下文标题与筛选行 */
     .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 22px;
+      padding: 0 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 15;
     }
 
     .topbar-left {
@@ -476,25 +478,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     /* 内容容器 */
     .workspace-body {
-      padding: 20px 24px 36px;
-      max-width: 1600px;
+      padding: 0;
       width: 100%;
     }
 
-    /* KPI 指标卡片网格 */
+    /* 一体化无重框 Hairline 指标带（Whitespace + 1px 竖线分割） */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
-      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 22px;
+      overflow: hidden;
     }
 
     .kpi-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px 18px;
-      box-shadow: var(--shadow-sm);
+      padding: 20px 22px;
+      position: relative;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .kpi-card + .kpi-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 18px;
+      bottom: 18px;
+      width: 1px;
+      background: var(--border);
+    }
+
+    .kpi-card:hover {
+      background: var(--surface-subtle);
     }
 
     .kpi-label {
@@ -523,18 +539,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       gap: 6px;
     }
 
-    /* 通用白底卡片 */
+    /* 通用白底卡片（克制 1px 边框与更大内边距，消除盒套盒压迫感） */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 18px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      margin-bottom: 22px;
       overflow: hidden;
     }
 
     .card-header {
-      padding: 14px 18px;
+      padding: 16px 22px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -550,8 +566,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .card-title {
-      font-size: var(--text-body);
+      font-size: var(--text-heading);
       font-weight: 600;
+      letter-spacing: -0.02em;
       color: var(--text-main);
     }
 
@@ -561,7 +578,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .card-body {
-      padding: 16px 18px;
+      padding: 20px 22px;
     }
 
     .grid-2 {
@@ -998,33 +1015,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     @media (max-width: 1100px) {
-      .app-shell {
-        grid-template-columns: 1fr;
+      .masthead-inner {
+        padding: 10px 16px;
+        flex-wrap: wrap;
+        gap: 10px;
       }
-      .sidebar {
-        position: fixed;
-        left: -250px;
-        top: 0;
-        width: 236px;
-        transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-        box-shadow: var(--shadow-lg);
+      .nav-list {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        padding-bottom: 2px;
       }
-      .sidebar.mobile-open {
-        left: 0;
-      }
-      .mobile-menu-btn {
-        display: inline-flex;
+      .main-area {
+        padding: 18px 16px 40px;
       }
       .kpi-grid, .collector-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kpi-card:nth-child(3)::before {
+        display: none;
+      }
+      .kpi-card:nth-child(n+3) {
+        border-top: 1px solid var(--border);
       }
       .grid-2, .chart-grid-2, .source-compare-box {
         grid-template-columns: 1fr;
       }
       .topbar {
-        height: auto;
-        min-height: 58px;
-        padding: 10px 14px;
         flex-wrap: wrap;
         gap: 10px;
       }
@@ -1034,7 +1051,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .topbar-right {
         width: 100%;
-        justify-content: flex-end;
+        justify-content: flex-start;
       }
       .search-input {
         flex: 1;
@@ -1044,12 +1061,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     @media (max-width: 640px) {
-      .main-workspace, .card, .kpi-card {
+      .main-area, .card, .kpi-grid {
         min-width: 0;
         max-width: 100%;
       }
-      .workspace-body {
+      .main-area {
         padding: 14px 12px 28px;
+      }
+      .account-meta {
+        display: none;
       }
       .topbar-right {
         flex-wrap: wrap;
@@ -1058,6 +1078,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .card-header {
         flex-wrap: wrap;
         gap: 8px;
+        padding: 14px 16px;
+      }
+      .card-body {
+        padding: 16px;
       }
       .segmented {
         max-width: 100%;
@@ -1065,6 +1089,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
       .kpi-grid, .collector-grid, .kv-grid {
         grid-template-columns: 1fr;
+      }
+      .kpi-card + .kpi-card::before {
+        display: none;
+      }
+      .kpi-card + .kpi-card {
+        border-top: 1px solid var(--border);
       }
       .select-input, .text-input {
         max-width: 100%;
@@ -1083,41 +1113,41 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
   <div class="app-shell">
-    <!-- 左侧系统导航栏 -->
-    <aside class="sidebar" id="appSidebar">
-      <div class="brand-header">
-        <div class="brand-logo-row">
-          <div class="brand-icon" id="brandIcon">业</div>
-          <div>
-            <div class="brand-title" id="brandTitle">__SYSTEM_TITLE__</div>
-            <div class="brand-sub" id="brandSub">智能业务工作台</div>
+    <!-- 顶部单行 Masthead 导航栏 (融合 gemini-frontend-design 空间呼吸感) -->
+    <header class="sidebar" id="appSidebar">
+      <div class="masthead-inner">
+        <div class="brand-header">
+          <div class="brand-logo-row">
+            <div class="brand-icon" id="brandIcon">业</div>
+            <div>
+              <div class="brand-title" id="brandTitle">__SYSTEM_TITLE__</div>
+              <div class="brand-sub" id="brandSub">智能业务工作台</div>
+            </div>
           </div>
         </div>
+
+        <ul class="nav-list" id="sidebarNav"></ul>
+
+        <!-- 右上角账号区（角色切换与工作区重置收拢于弹出菜单） -->
+        <div class="account-menu-wrap">
+          <div class="account-popover" id="accountPopover"></div>
+          <button class="account-trigger" onclick="toggleAccountPopover(event)">
+            <div class="account-avatar" id="accountAvatar">管</div>
+            <div class="account-meta">
+              <span class="role-pill-current" id="sidebarRoleName">张建华</span>
+              <span class="role-pill-label" id="sidebarRoleDesc">数据中心管理员</span>
+            </div>
+            <span style="color:var(--text-muted);font-size:13px">⌄</span>
+          </button>
+        </div>
       </div>
+    </header>
 
-      <div class="nav-section-label">业务工作台</div>
-      <ul class="nav-list" id="sidebarNav"></ul>
-
-      <!-- 真实系统式左下角用户账号区（角色切换与工作区重置收拢于弹出菜单） -->
-      <div class="sidebar-footer">
-        <div class="account-popover" id="accountPopover"></div>
-        <button class="account-trigger" onclick="toggleAccountPopover(event)">
-          <div class="account-avatar" id="accountAvatar">管</div>
-          <div class="account-meta">
-            <span class="role-pill-current" id="sidebarRoleName">张建华</span>
-            <span class="role-pill-label" id="sidebarRoleDesc">数据中心管理员</span>
-          </div>
-          <span style="color:var(--text-muted);font-size:13px">⌄</span>
-        </button>
-      </div>
-    </aside>
-
-    <!-- 右侧主工作区 -->
+    <!-- 居中主工作区 -->
     <div class="main-area">
-      <!-- 极简单行顶部工具栏 -->
-      <header class="topbar">
+      <!-- 页面上下文标题与筛选行 -->
+      <div class="topbar">
         <div class="topbar-left">
-          <button class="btn btn-xs mobile-menu-btn" onclick="toggleMobileSidebar()">☰ 菜单</button>
           <h1 class="page-heading" id="currentModuleTitle">工作台总览</h1>
           <div class="control-group">
             <select id="globalProjectSelect" class="select-input" onchange="handleProjectChange(this.value)">
@@ -1138,7 +1168,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div class="topbar-right">
           <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()">⬇ 导出明细 CSV</button>
         </div>
-      </header>
+      </div>
 
       <!-- 主内容渲染容器（直接进入业务画布） -->
       <main class="workspace-body">
@@ -1185,12 +1215,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     const SCHEMA_VERSION = "3.1.0";
 
     const COLLECTION_MODULES = [
-      { key: "overview", label: "工作台总览", icon: "📊", title: "工作台总览" },
-      { key: "ingestion", label: "多源资料入库与清洗", icon: "📥", title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
-      { key: "assignment", label: "准入分案与合规复核", icon: "⚖️", title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
-      { key: "reconciliation", label: "对账核算与风险跟进", icon: "🧾", title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
-      { key: "reports", label: "经营报表与发布中心", icon: "📈", title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
-      { key: "archive", label: "历史留存、尽调与配置", icon: "🗄️", title: "历史数据留存、尽调匹配与规则配置" }
+      { key: "overview", label: "工作台", icon: "", title: "工作台总览" },
+      { key: "ingestion", label: "资料入库", icon: "", title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
+      { key: "assignment", label: "分案与合规", icon: "", title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
+      { key: "reconciliation", label: "对账与风险", icon: "", title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
+      { key: "reports", label: "经营报表", icon: "", title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
+      { key: "archive", label: "历史尽调", icon: "", title: "历史数据留存、尽调匹配与规则配置" }
     ];
 
     let appState = {
@@ -1788,8 +1818,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function getActiveModulesList() {
       if (isCollectionMode()) return COLLECTION_MODULES;
       const schema = (appState.data && appState.data.ui_schema) || {};
-      return (schema.modules || [{ key: "overview", label: "工作台总览", icon: "📊" }]).map(function(m) {
-        return { key: m.key, label: m.label, icon: m.icon || "📋", title: m.label };
+      return (schema.modules || [{ key: "overview", label: "工作台总览" }]).map(function(m) {
+        return { key: m.key, label: m.label, icon: "", title: m.label };
       });
     }
 
@@ -1825,8 +1855,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const badgeHtml = m.badgeId
             ? '<span class="nav-badge ' + (m.badgeWarn ? 'warn' : '') + '" id="' + m.badgeId + '">' + (m.badgeDefault || "0") + '</span>'
             : '';
+          const iconSpan = m.icon ? '<span>' + m.icon + '</span>' : '';
           navHtml += '<li><button class="nav-item' + activeCls + '" onclick="switchModule(\'' + m.key + '\')">' +
-            '<span class="nav-item-left"><span>' + m.icon + '</span><span>' + escapeHtml(m.label) + '</span></span>' +
+            '<span class="nav-item-left">' + iconSpan + '<span>' + escapeHtml(m.label) + '</span></span>' +
             badgeHtml + '</button></li>';
         });
         navEl.innerHTML = navHtml;
@@ -4089,10 +4120,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       loadInitialState();
       initSelectors();
       renderCurrentModule();
-      // 点击页面空白处自动收起左下角账号角色弹窗
+      // 点击页面空白处自动收起账号角色弹窗
       document.addEventListener("click", function(e) {
         const pop = document.getElementById("accountPopover");
-        if (pop && pop.classList.contains("open") && !e.target.closest(".sidebar-footer")) {
+        if (pop && pop.classList.contains("open") && !e.target.closest(".account-menu-wrap")) {
           pop.classList.remove("open");
         }
       });
