@@ -86,7 +86,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     /* 整体双栏应用骨架 */
     .app-shell {
       display: grid;
-      grid-template-columns: 232px 1fr;
+      grid-template-columns: 220px 1fr;
       min-height: 100vh;
     }
 
@@ -828,11 +828,81 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       max-width: 420px;
     }
 
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .svg-chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .source-compare-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .source-raw-panel {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .btn-locked {
+      opacity: 0.48;
+      cursor: not-allowed;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+    }
+
     @media (max-width: 1100px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: fixed;
+        left: -240px;
+        top: 0;
+        width: 220px;
+        transition: left 0.2s ease;
+        box-shadow: var(--shadow-lg);
+      }
+      .sidebar.mobile-open {
+        left: 0;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
       .kpi-grid, .collector-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .grid-2 {
+      .grid-2, .source-compare-box {
         grid-template-columns: 1fr;
       }
     }
@@ -841,62 +911,25 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <body>
   <div class="app-shell">
     <!-- 左侧系统导航栏 -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="appSidebar">
       <div class="brand-header">
         <div class="brand-logo-row">
-          <div class="brand-icon">茂</div>
+          <div class="brand-icon" id="brandIcon">业</div>
           <div>
-            <div class="brand-title" id="brandTitle">__CLIENT_NAME__数据中心</div>
-            <div class="brand-sub">一期业务工作台 v3.0</div>
+            <div class="brand-title" id="brandTitle">__SYSTEM_TITLE__</div>
+            <div class="brand-sub" id="brandSub">智能业务工作台 v3.1</div>
           </div>
         </div>
       </div>
 
       <div class="nav-section-label">核心业务模块</div>
-      <ul class="nav-list" id="sidebarNav">
-        <li>
-          <button class="nav-item active" onclick="switchModule('overview')">
-            <span class="nav-item-left"><span>📊</span><span>工作台总览</span></span>
-            <span class="nav-badge" id="badgeOverview">总览</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-item" onclick="switchModule('ingestion')">
-            <span class="nav-item-left"><span>📥</span><span>多源资料入库与清洗</span></span>
-            <span class="nav-badge warn" id="badgeIngestion">0</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-item" onclick="switchModule('assignment')">
-            <span class="nav-item-left"><span>⚖️</span><span>准入分案与合规复核</span></span>
-            <span class="nav-badge warn" id="badgeAssignment">0</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-item" onclick="switchModule('reconciliation')">
-            <span class="nav-item-left"><span>🧾</span><span>对账核算与风险跟进</span></span>
-            <span class="nav-badge warn" id="badgeReconciliation">0</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-item" onclick="switchModule('reports')">
-            <span class="nav-item-left"><span>📈</span><span>经营报表与发布中心</span></span>
-            <span class="nav-badge" id="badgeReports">0</span>
-          </button>
-        </li>
-        <li>
-          <button class="nav-item" onclick="switchModule('archive')">
-            <span class="nav-item-left"><span>🗄️</span><span>历史留存、尽调与配置</span></span>
-            <span class="nav-badge" id="badgeArchive">配置</span>
-          </button>
-        </li>
-      </ul>
+      <ul class="nav-list" id="sidebarNav"></ul>
 
       <div class="sidebar-footer">
         <div class="role-pill-box">
           <span class="role-pill-label">当前登录角色与操作范围</span>
-          <span class="role-pill-current" id="sidebarRoleName">数据中心管理员</span>
-          <span class="cell-muted" id="sidebarRoleDesc">拥有全项目审批与规则配置权限</span>
+          <span class="role-pill-current" id="sidebarRoleName">系统管理员</span>
+          <span class="cell-muted" id="sidebarRoleDesc">加载中...</span>
         </div>
       </div>
     </aside>
@@ -906,11 +939,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <!-- 顶部全局工具栏 -->
       <header class="topbar">
         <div class="topbar-left">
+          <button class="btn btn-xs mobile-menu-btn" onclick="toggleMobileSidebar()">☰ 菜单</button>
           <h1 class="page-heading" id="currentModuleTitle">工作台总览</h1>
           <div class="control-group">
-            <span class="control-label">甲方项目：</span>
+            <span class="control-label">业务条线/项目：</span>
             <select id="globalProjectSelect" class="select-input" onchange="handleProjectChange(this.value)">
-              <option value="ALL">全部获准项目（4个专案汇总）</option>
+              <option value="ALL">全部获准项目</option>
             </select>
           </div>
           <div class="control-group">
@@ -918,7 +952,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               type="text"
               id="globalSearchInput"
               class="text-input search-input"
-              placeholder="搜索案件号 / 债务人 / 合同号 / 坐席..."
+              placeholder="搜索业务编号 / 名称 / 负责人..."
               oninput="handleSearchChange(this.value)"
             />
           </div>
@@ -929,7 +963,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <span class="control-label">角色视角：</span>
             <select id="globalRoleSelect" class="select-input" onchange="handleRoleChange(this.value)"></select>
           </div>
-          <button class="btn" onclick="exportCurrentViewCsv()">⬇ 导出当前明细 CSV</button>
+          <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()">⬇ 导出当前明细 CSV</button>
           <button class="btn" onclick="resetDemoState()">↺ 重置演示数据</button>
         </div>
       </header>
@@ -978,26 +1012,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <script src="demo_data.js"></script>
   <script>
     // =========================================================================
-    // 状态管理与版本化持久化 (Schema Version 3.0.0)
+    // 状态管理、动态 Schema 驱动与真联动计算引擎 (v3.1.0)
     // =========================================================================
-    const STORAGE_KEY = "nanjing_test-enterprise_datacenter_v3_state";
-    const SCHEMA_VERSION = "3.0.0";
+    const SCHEMA_VERSION = "3.1.0";
 
-    const MODULE_META = {
-      overview: { title: "工作台总览" },
-      ingestion: { title: "多源资料入库与标准化清洗" },
-      assignment: { title: "案件准入、智能分案与合规复核" },
-      reconciliation: { title: "财务双向对账核算与风险跟进" },
-      reports: { title: "多口径经营报表与发布中心" },
-      archive: { title: "历史数据留存、尽调匹配与规则配置" }
-    };
+    const COLLECTION_MODULES = [
+      { key: "overview", label: "工作台总览", icon: "📊", title: "工作台总览", badgeId: "badgeOverview", badgeDefault: "总览" },
+      { key: "ingestion", label: "多源资料入库与清洗", icon: "📥", title: "多源资料入库与标准化清洗", badgeId: "badgeIngestion", badgeWarn: true },
+      { key: "assignment", label: "准入分案与合规复核", icon: "⚖️", title: "案件准入、智能分案与合规复核", badgeId: "badgeAssignment", badgeWarn: true },
+      { key: "reconciliation", label: "对账核算与风险跟进", icon: "🧾", title: "财务双向对账核算与风险跟进", badgeId: "badgeReconciliation", badgeWarn: true },
+      { key: "reports", label: "经营报表与发布中心", icon: "📈", title: "多口径经营报表与发布中心", badgeId: "badgeReports" },
+      { key: "archive", label: "历史留存、尽调与配置", icon: "🗄️", title: "历史数据留存、尽调匹配与规则配置", badgeId: "badgeArchive", badgeDefault: "配置" }
+    ];
 
     let appState = {
       activeModule: "overview",
       selectedProjectId: "ALL",
       selectedRoleId: "admin",
       searchKeyword: "",
-      // 各模块内部二级状态
+      pageSize: 15,
+      overviewPage: 1,
+      assignmentPage: 1,
+      genericPage: 1,
+      genericStatusFilter: "ALL",
+      // 催收专业模块内部二级状态
       overviewCaseFilter: "ALL",
       overviewChartCaliber: "project_default",
       ingestionChannelFilter: "ALL",
@@ -1010,24 +1048,51 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       reconcileCategoryFilter: "ALL",
       riskStatusFilter: "ALL",
       reportStageFilter: "ALL",
-      reportCaliberOverride: "project_default", // project_default | principal_ratio | total_amount_ratio
+      reportCaliberOverride: "project_default",
       archiveSubTab: "history", // history | duediligence | rules
-      historyCaliberView: "recalculated_principal",
+      historyQueryInput: "",
+      historyAdoptVer: "monthly_final",
+      historyCompareCaliber: "principal",
+      historyQueryResult: "",
       data: null
     };
+
+    function getStorageKey() {
+      const seed = window.__DEMO_SEED_DATA__ || {};
+      if (seed.ui_schema && seed.ui_schema.storage_key) {
+        return seed.ui_schema.storage_key + "_v31";
+      }
+      const meta = seed.meta || {};
+      const client = (meta.client_name || "enterprise").replace(/\s+/g, "_");
+      const ind = meta.industry || "collection-datacenter";
+      return "demo_state_" + client + "_" + ind + "_v31";
+    }
+
+    function isCollectionMode() {
+      const d = appState.data || {};
+      return !d.meta || d.meta.industry === "collection-datacenter";
+    }
 
     function cloneDeep(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
 
+    function getNowTimeStr() {
+      const now = new Date();
+      const pad = function(n) { return n < 10 ? "0" + n : String(n); };
+      return now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
+    }
+
     function loadInitialState() {
       const seed = window.__DEMO_SEED_DATA__ || {};
+      const key = getStorageKey();
       try {
-        const cachedRaw = localStorage.getItem(STORAGE_KEY);
+        const cachedRaw = localStorage.getItem(key);
         if (cachedRaw) {
           const parsed = JSON.parse(cachedRaw);
-          if (parsed && parsed.meta && parsed.meta.schema_version === SCHEMA_VERSION) {
+          if (parsed && parsed.meta && (parsed.meta.schema_version === SCHEMA_VERSION || parsed.meta.schema_version === "3.0.0")) {
             appState.data = parsed;
+            syncDerivedMetrics();
             return;
           }
         }
@@ -1035,14 +1100,65 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         console.warn("读取本地缓存状态失败，使用默认种子数据：", err);
       }
       appState.data = cloneDeep(seed);
+      syncDerivedMetrics();
     }
 
     function saveState() {
+      syncDerivedMetrics();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.data));
+        localStorage.setItem(getStorageKey(), JSON.stringify(appState.data));
       } catch (err) {
         console.warn("保存本地状态失败：", err);
       }
+    }
+
+    // 统一真联动聚合引擎：所有报表、坐席负荷与阻断开关均由基础明细实时计算
+    function syncDerivedMetrics() {
+      const d = appState.data;
+      if (!d || !isCollectionMode()) return;
+
+      const cases = d.cases || [];
+      const recons = d.reconciliations || [];
+      const reports = d.reports || [];
+      const collectors = d.collectors || [];
+
+      // 1. 实时同步坐席当前在手有效案件数
+      collectors.forEach(function(col) {
+        col.current_cases = cases.filter(function(c) {
+          return c.assigned_collector === col.name && c.admission_status !== "硬性阻断";
+        }).length;
+      });
+
+      // 2. 实时同步报表中心分子/分母与差异阻断状态
+      reports.forEach(function(rp) {
+        const subset = cases.filter(function(c) {
+          return rp.project_id === "ALL" || c.project_id === rp.project_id;
+        });
+        let pSum = 0, tSum = 0, rSum = 0, pendSum = 0;
+        subset.forEach(function(c) {
+          pSum += Number(c.principal_amount || 0);
+          tSum += Number(c.total_debt_amount || 0);
+          rSum += Number(c.repaid_amount || 0);
+          pendSum += Number(c.pending_reconcile_amount || 0);
+        });
+        rp.total_cases = subset.length;
+        rp.principal_sum = Math.round(pSum * 100) / 100;
+        rp.total_debt_sum = Math.round(tSum * 100) / 100;
+        rp.confirmed_repaid_sum = Math.round(rSum * 100) / 100;
+        rp.pending_repaid_sum = Math.round(pendSum * 100) / 100;
+
+        // 检查项目是否存在未裁定的重大对账差异
+        if (rp.project_id !== "ALL") {
+          const pendingProjRecons = recons.filter(function(rc) {
+            return rc.project_id === rp.project_id && rc.status === "待人工裁定" && Number(rc.diff_amount || 0) !== 0;
+          });
+          if (pendingProjRecons.length === 0 && rp.publish_status === "存在未决差异阻断") {
+            rp.stage_status = "已核算终版(对账后)";
+            rp.publish_status = "待主管审核";
+            rp.publisher = "已完成对账核销，待主管签发";
+          }
+        }
+      });
     }
 
     function showToast(message) {
@@ -1066,6 +1182,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         .replace(/"/g, "&quot;");
     }
 
+    function csvEscape(val) {
+      const s = val === null || val === undefined ? "" : String(val);
+      if (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
     function formatMoney(val) {
       const num = Number(val || 0);
       return "¥" + num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1076,11 +1200,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " 万";
     }
 
+    function toggleMobileSidebar() {
+      const sb = document.getElementById("appSidebar");
+      if (sb) sb.classList.toggle("mobile-open");
+    }
+
     function getCurrentRole() {
       const roles = (appState.data && appState.data.roles) || [];
       return roles.find(function(r) { return r.role_id === appState.selectedRoleId; }) || roles[0] || {
         role_id: "admin",
-        role_name: "数据中心管理员",
+        role_name: "系统管理员",
         permissions: ["all"],
         scope_desc: ""
       };
@@ -1096,7 +1225,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (appState.selectedProjectId !== "ALL" && item.project_id && item.project_id !== "ALL") {
         if (item.project_id !== appState.selectedProjectId) return false;
       }
-      // 若当前角色为一线催收坐席（王强），仅展示王强相关或公开汇总项
       if (appState.selectedRoleId === "collector_agent") {
         if (item.assigned_collector && item.assigned_collector !== "王强") return false;
         if (item.collector_name && item.collector_name !== "王强") return false;
@@ -1107,24 +1235,201 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return text.indexOf(kw) !== -1;
     }
 
+    // 通用原生 SVG 分组柱状图（带刻度网格与数值标注，零外部依赖）
+    function renderSvgGroupedBarChart(items, labelA, labelB, isPercent) {
+      if (!items || items.length === 0) return '<div class="cell-muted">暂无可展示的对比数据</div>';
+      const w = 600, h = 230, padL = 46, padR = 18, padT = 26, padB = 46;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      let maxVal = 0;
+      items.forEach(function(it) {
+        maxVal = Math.max(maxVal, Number(it.valA || 0), Number(it.valB || 0));
+      });
+      if (maxVal <= 0) maxVal = 10;
+      maxVal = maxVal * 1.18;
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:240px;display:block">';
+      // 图例
+      svg += '<rect x="' + padL + '" y="6" width="10" height="10" rx="2" fill="#4F46E5" />' +
+             '<text x="' + (padL + 15) + '" y="15" font-size="11" fill="#475569">' + escapeHtml(labelA) + '</text>' +
+             '<rect x="' + (padL + 135) + '" y="6" width="10" height="10" rx="2" fill="#16A34A" />' +
+             '<text x="' + (padL + 150) + '" y="15" font-size="11" fill="#475569">' + escapeHtml(labelB) + '</text>';
+
+      // 横向网格线
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + plotH - (plotH * g / 4);
+        const tickVal = (maxVal * g / 4);
+        const tickText = isPercent ? tickVal.toFixed(1) + "%" : (tickVal >= 10000 ? (tickVal / 10000).toFixed(0) + "万" : tickVal.toFixed(0));
+        svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="#E2E8F0" stroke-dasharray="3 3" />' +
+               '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#64748B">' + tickText + '</text>';
+      }
+
+      const groupW = plotW / items.length;
+      const barW = Math.min(24, groupW * 0.28);
+      items.forEach(function(it, idx) {
+        const cx = padL + idx * groupW + groupW / 2;
+        const hA = Math.max(2, (Number(it.valA || 0) / maxVal) * plotH);
+        const hB = Math.max(2, (Number(it.valB || 0) / maxVal) * plotH);
+        const yA = padT + plotH - hA;
+        const yB = padT + plotH - hB;
+        const txtA = isPercent ? Number(it.valA || 0).toFixed(1) + "%" : (it.valA >= 10000 ? (it.valA / 10000).toFixed(1) + "w" : Number(it.valA || 0).toFixed(0));
+        const txtB = isPercent ? Number(it.valB || 0).toFixed(1) + "%" : (it.valB >= 10000 ? (it.valB / 10000).toFixed(1) + "w" : Number(it.valB || 0).toFixed(0));
+
+        svg += '<rect x="' + (cx - barW - 3).toFixed(1) + '" y="' + yA.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hA.toFixed(1) + '" rx="3" fill="#4F46E5">' +
+                 '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelA) + ': ' + txtA + '</title></rect>' +
+               '<text x="' + (cx - barW / 2 - 3).toFixed(1) + '" y="' + (yA - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#4F46E5" font-weight="600">' + txtA + '</text>' +
+               '<rect x="' + (cx + 3).toFixed(1) + '" y="' + yB.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + hB.toFixed(1) + '" rx="3" fill="#16A34A">' +
+                 '<title>' + escapeHtml(it.name) + ' · ' + escapeHtml(labelB) + ': ' + txtB + '</title></rect>' +
+               '<text x="' + (cx + barW / 2 + 3).toFixed(1) + '" y="' + (yB - 4).toFixed(1) + '" text-anchor="middle" font-size="9.5" fill="#16A34A" font-weight="600">' + txtB + '</text>' +
+               '<text x="' + cx.toFixed(1) + '" y="' + (h - 22) + '" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">' + escapeHtml(it.shortName || it.name) + '</text>' +
+               '<text x="' + cx.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="middle" font-size="9.5" fill="#64748B">' + escapeHtml(it.subLabel || "") + '</text>';
+      });
+
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 通用原生 SVG 折线趋势图
+    function renderSvgLineChart(points, titleText) {
+      if (!points || points.length === 0) return '<div class="cell-muted">暂无月度趋势数据</div>';
+      const w = 640, h = 180, padL = 48, padR = 28, padT = 24, padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      let minV = Infinity, maxV = -Infinity;
+      points.forEach(function(p) {
+        minV = Math.min(minV, Number(p.value));
+        maxV = Math.max(maxV, Number(p.value));
+      });
+      if (!isFinite(minV)) { minV = 0; maxV = 20; }
+      const lo = Math.max(0, Math.floor(minV - 2));
+      const hi = Math.ceil(maxV + 2);
+      const span = Math.max(1, hi - lo);
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:190px;display:block">';
+      svg += '<text x="' + padL + '" y="14" font-size="11" fill="#475569" font-weight="600">' + escapeHtml(titleText) + '</text>';
+      for (let g = 0; g <= 3; g++) {
+        const y = padT + plotH - (plotH * g / 3);
+        const v = lo + (span * g / 3);
+        svg += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="#E2E8F0" stroke-dasharray="3 3" />' +
+               '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="10" fill="#64748B">' + v.toFixed(1) + '%</text>';
+      }
+
+      const coords = points.map(function(p, idx) {
+        const x = points.length === 1 ? padL + plotW / 2 : padL + (plotW * idx) / (points.length - 1);
+        const y = padT + plotH - ((Number(p.value) - lo) / span) * plotH;
+        return { x: x, y: y, label: p.label, value: Number(p.value) };
+      });
+      if (coords.length > 1) {
+        const dPath = coords.map(function(c, i) { return (i === 0 ? "M" : "L") + c.x.toFixed(1) + " " + c.y.toFixed(1); }).join(" ");
+        svg += '<path d="' + dPath + '" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />';
+      }
+      coords.forEach(function(c) {
+        svg += '<circle cx="' + c.x.toFixed(1) + '" cy="' + c.y.toFixed(1) + '" r="4.5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.5"><title>' + escapeHtml(c.label) + ': ' + c.value.toFixed(2) + '%</title></circle>' +
+               '<text x="' + c.x.toFixed(1) + '" y="' + (c.y - 9).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="#4F46E5" font-weight="700">' + c.value.toFixed(2) + '%</text>' +
+               '<text x="' + c.x.toFixed(1) + '" y="' + (h - 10) + '" text-anchor="middle" font-size="10.5" fill="#475569">' + escapeHtml(c.label) + '</text>';
+      });
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 通用分页器组件
+    function renderPaginationBar(totalItems, currentPage, pageSize, pageFnName) {
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      const safePage = Math.min(Math.max(1, currentPage), totalPages);
+      const startIdx = totalItems === 0 ? 0 : (safePage - 1) * pageSize + 1;
+      const endIdx = Math.min(totalItems, safePage * pageSize);
+
+      return '<div class="pagination-bar">' +
+        '<div class="num">显示第 ' + startIdx + ' - ' + endIdx + ' 条，共 <strong>' + totalItems + '</strong> 条（第 ' + safePage + ' / ' + totalPages + ' 页）</div>' +
+        '<div class="pagination-controls">' +
+          '<select class="select-input" style="padding:4px 8px;font-size:12px" onchange="changeGlobalPageSize(this.value)">' +
+            '<option value="10" ' + (pageSize === 10 ? "selected" : "") + '>10 条/页</option>' +
+            '<option value="15" ' + (pageSize === 15 ? "selected" : "") + '>15 条/页</option>' +
+            '<option value="30" ' + (pageSize === 30 ? "selected" : "") + '>30 条/页</option>' +
+            '<option value="100" ' + (pageSize === 100 ? "selected" : "") + '>全部展示</option>' +
+          '</select>' +
+          '<button class="btn btn-xs" ' + (safePage <= 1 ? 'disabled style="opacity:0.45"' : 'onclick="' + pageFnName + '(' + (safePage - 1) + ')"') + '>上一页</button>' +
+          '<button class="btn btn-xs" ' + (safePage >= totalPages ? 'disabled style="opacity:0.45"' : 'onclick="' + pageFnName + '(' + (safePage + 1) + ')"') + '>下一页</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function changeGlobalPageSize(sz) {
+      appState.pageSize = Number(sz) || 15;
+      appState.overviewPage = 1;
+      appState.assignmentPage = 1;
+      appState.genericPage = 1;
+      renderCurrentModule();
+    }
+
+    function setOverviewPage(p) { appState.overviewPage = Math.max(1, p); renderCurrentModule(); }
+    function setAssignmentPage(p) { appState.assignmentPage = Math.max(1, p); renderCurrentModule(); }
+    function setGenericPage(p) { appState.genericPage = Math.max(1, p); renderCurrentModule(); }
+
     // =========================================================================
-    // 顶部与导航初始化渲染
+    // 顶部、侧栏导航与全局上下文初始化
     // =========================================================================
+    function getActiveModulesList() {
+      if (isCollectionMode()) return COLLECTION_MODULES;
+      const schema = (appState.data && appState.data.ui_schema) || {};
+      return (schema.modules || [{ key: "overview", label: "工作台总览", icon: "📊" }]).map(function(m) {
+        return { key: m.key, label: m.label, icon: m.icon || "📋", title: m.label };
+      });
+    }
+
     function initSelectors() {
+      const d = appState.data || {};
+      const meta = d.meta || {};
+      const schema = d.ui_schema || {};
+
+      // 动态设置品牌标题、Icon 与搜索提示
+      const brandTitle = document.getElementById("brandTitle");
+      const brandIcon = document.getElementById("brandIcon");
+      const brandSub = document.getElementById("brandSub");
+      const searchInput = document.getElementById("globalSearchInput");
+      if (brandTitle) brandTitle.textContent = meta.system_title || "业务数据工作台";
+      if (brandIcon && meta.client_name) brandIcon.textContent = meta.client_name.charAt(0);
+      if (brandSub) brandSub.textContent = isCollectionMode() ? "一期数据中心工作台 v3.1" : "企业级智能工作台 v3.1";
+      if (searchInput) {
+        searchInput.placeholder = isCollectionMode()
+          ? "搜索案件号 / 债务人 / 合同号 / 坐席..."
+          : (schema.search_placeholder || "搜索单号 / 业务名称 / 负责人...");
+      }
+
+      // 动态渲染左侧导航栏
+      const navEl = document.getElementById("sidebarNav");
+      if (navEl) {
+        const mods = getActiveModulesList();
+        if (!mods.some(function(m) { return m.key === appState.activeModule; })) {
+          appState.activeModule = mods[0].key;
+        }
+        let navHtml = "";
+        mods.forEach(function(m) {
+          const activeCls = appState.activeModule === m.key ? " active" : "";
+          const badgeHtml = m.badgeId
+            ? '<span class="nav-badge ' + (m.badgeWarn ? 'warn' : '') + '" id="' + m.badgeId + '">' + (m.badgeDefault || "0") + '</span>'
+            : '';
+          navHtml += '<li><button class="nav-item' + activeCls + '" onclick="switchModule(\'' + m.key + '\')">' +
+            '<span class="nav-item-left"><span>' + m.icon + '</span><span>' + escapeHtml(m.label) + '</span></span>' +
+            badgeHtml + '</button></li>';
+        });
+        navEl.innerHTML = navHtml;
+      }
+
       const projSelect = document.getElementById("globalProjectSelect");
-      if (projSelect && appState.data && appState.data.projects) {
-        let html = '<option value="ALL">全部获准项目（' + appState.data.projects.length + '个专案汇总）</option>';
-        appState.data.projects.forEach(function(p) {
-          html += '<option value="' + escapeHtml(p.project_id) + '">' + escapeHtml(p.project_name) + '（' + escapeHtml(p.caliber_name) + '）</option>';
+      if (projSelect && d.projects) {
+        let html = '<option value="ALL">全部获准项目（' + d.projects.length + '个条线汇总）</option>';
+        d.projects.forEach(function(p) {
+          html += '<option value="' + escapeHtml(p.project_id) + '">' + escapeHtml(p.project_name) + '（' + escapeHtml(p.caliber_name || "标准口径") + '）</option>';
         });
         projSelect.innerHTML = html;
         projSelect.value = appState.selectedProjectId;
       }
 
       const roleSelect = document.getElementById("globalRoleSelect");
-      if (roleSelect && appState.data && appState.data.roles) {
+      if (roleSelect && d.roles) {
         let rHtml = "";
-        appState.data.roles.forEach(function(r) {
+        d.roles.forEach(function(r) {
           rHtml += '<option value="' + escapeHtml(r.role_id) + '">' + escapeHtml(r.role_name) + '</option>';
         });
         roleSelect.innerHTML = rHtml;
@@ -1136,22 +1441,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const d = appState.data;
       if (!d) return;
 
-      const pendingBatches = (d.ingestion_batches || []).filter(function(b) { return b.status !== "已入库生效"; }).length;
-      const pendingComp = (d.compliance_reviews || []).filter(function(c) { return c.review_status === "待人工复核"; }).length;
-      const pendingRecon = (d.reconciliations || []).filter(function(r) { return r.status === "待人工裁定"; }).length;
-      const openRisks = (d.risk_items || []).filter(function(rk) { return rk.status !== "已闭环归档"; }).length;
+      if (isCollectionMode()) {
+        const pendingBatches = (d.ingestion_batches || []).filter(function(b) { return b.status !== "已入库生效"; }).length;
+        const pendingComp = (d.compliance_reviews || []).filter(function(c) { return c.review_status === "待人工复核" || c.review_status === "待补充上下文"; }).length;
+        const pendingRecon = (d.reconciliations || []).filter(function(r) { return r.status === "待人工裁定"; }).length;
+        const openRisks = (d.risk_items || []).filter(function(rk) { return rk.status !== "已闭环归档"; }).length;
 
-      const bIngest = document.getElementById("badgeIngestion");
-      if (bIngest) bIngest.textContent = pendingBatches > 0 ? pendingBatches + " 待审" : "正常";
-
-      const bAssign = document.getElementById("badgeAssignment");
-      if (bAssign) bAssign.textContent = pendingComp > 0 ? pendingComp + " 待复核" : "已对齐";
-
-      const bRecon = document.getElementById("badgeReconciliation");
-      if (bRecon) bRecon.textContent = (pendingRecon + openRisks) + " 待办";
-
-      const bReports = document.getElementById("badgeReports");
-      if (bReports) bReports.textContent = (d.reports || []).length + " 份";
+        const bIngest = document.getElementById("badgeIngestion");
+        if (bIngest) bIngest.textContent = pendingBatches > 0 ? pendingBatches + " 待审" : "正常";
+        const bAssign = document.getElementById("badgeAssignment");
+        if (bAssign) bAssign.textContent = pendingComp > 0 ? pendingComp + " 待复核" : "已对齐";
+        const bRecon = document.getElementById("badgeReconciliation");
+        if (bRecon) bRecon.textContent = (pendingRecon + openRisks) > 0 ? (pendingRecon + openRisks) + " 待办" : "已清零";
+        const bReports = document.getElementById("badgeReports");
+        if (bReports) bReports.textContent = (d.reports || []).length + " 份";
+      }
 
       const role = getCurrentRole();
       const sRoleName = document.getElementById("sidebarRoleName");
@@ -1159,15 +1463,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (sRoleName) sRoleName.textContent = role.user_name || role.role_name;
       if (sRoleDesc) sRoleDesc.textContent = role.scope_desc || "";
 
-      // 更新顶部上下文说明条
+      // RBAC 控制顶部导出按钮状态
+      const exportBtn = document.getElementById("exportCsvBtn");
+      if (exportBtn) {
+        if (appState.selectedRoleId === "collector_agent" || appState.selectedRoleId === "operator") {
+          exportBtn.classList.add("btn-locked");
+          exportBtn.title = "当前一线角色受权限管控，禁止批量导出全量明细";
+        } else {
+          exportBtn.classList.remove("btn-locked");
+          exportBtn.title = "";
+        }
+      }
+
       const strip = document.getElementById("projectContextStrip");
       if (!strip) return;
       if (appState.selectedProjectId === "ALL") {
         strip.innerHTML =
           '<div class="context-strip-left">' +
-            '<div class="context-item"><span>🏦 当前项目范围：</span><strong>全部获准项目（4个甲方专案）</strong></div>' +
-            '<div class="context-item"><span>📐 口径规则：</span><strong>按各项目独立契约口径核算（支持在报表中心一键同口径折算）</strong></div>' +
-            '<div class="context-item"><span>👤 当前操作身份：</span><strong>' + escapeHtml(role.role_name) + '</strong></div>' +
+            '<div class="context-item"><span>🏢 当前范围：</span><strong>全部获准项目（' + (d.projects || []).length + '个条线）</strong></div>' +
+            '<div class="context-item"><span>📐 联动机制：</span><strong>所有明细、图表明细与报表同源实时计算</strong></div>' +
+            '<div class="context-item"><span>👤 当前身份：</span><strong>' + escapeHtml(role.role_name) + '</strong></div>' +
           '</div>' +
           '<div><span class="badge badge-indigo">数据实时联动已开启</span></div>';
       } else {
@@ -1175,12 +1490,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (proj) {
           strip.innerHTML =
             '<div class="context-strip-left">' +
-              '<div class="context-item"><span>🏦 专案名称：</span><strong>' + escapeHtml(proj.project_name) + '</strong></div>' +
-              '<div class="context-item"><span>🔑 去重主键：</span><strong>' + escapeHtml(proj.primary_key_rule) + '</strong></div>' +
-              '<div class="context-item"><span>📐 默认回款率口径：</span><strong style="color:var(--primary)">' + escapeHtml(proj.caliber_name) + '</strong></div>' +
-              '<div class="context-item"><span>🛡️ 合规规则包：</span><strong>' + escapeHtml(proj.compliance_pack) + '</strong></div>' +
+              '<div class="context-item"><span>🏦 专案/条线：</span><strong>' + escapeHtml(proj.project_name) + '</strong></div>' +
+              (proj.primary_key_rule ? '<div class="context-item"><span>🔑 去重主键：</span><strong>' + escapeHtml(proj.primary_key_rule) + '</strong></div>' : '') +
+              '<div class="context-item"><span>📐 口径规则：</span><strong style="color:var(--primary)">' + escapeHtml(proj.caliber_name || "标准口径") + '</strong></div>' +
+              (proj.compliance_pack ? '<div class="context-item"><span>🛡️ 合规规则：</span><strong>' + escapeHtml(proj.compliance_pack) + '</strong></div>' : '') +
             '</div>' +
-            '<div><span class="badge badge-success">专案独立规则生效中</span></div>';
+            '<div><span class="badge badge-success">独立规则生效中</span></div>';
         }
       }
     }
@@ -1190,24 +1505,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     // =========================================================================
     function switchModule(moduleKey) {
       appState.activeModule = moduleKey;
-      const meta = MODULE_META[moduleKey] || { title: "工作台" };
+      const mods = getActiveModulesList();
+      const hit = mods.find(function(m) { return m.key === moduleKey; }) || mods[0];
       const titleEl = document.getElementById("currentModuleTitle");
-      if (titleEl) titleEl.textContent = meta.title;
+      if (titleEl && hit) titleEl.textContent = hit.title || hit.label;
 
       const navButtons = document.querySelectorAll("#sidebarNav .nav-item");
-      const order = ["overview", "ingestion", "assignment", "reconciliation", "reports", "archive"];
       navButtons.forEach(function(btn, idx) {
-        if (order[idx] === moduleKey) {
-          btn.classList.add("active");
-        } else {
-          btn.classList.remove("active");
-        }
+        if (mods[idx] && mods[idx].key === moduleKey) btn.classList.add("active");
+        else btn.classList.remove("active");
       });
+
+      const sb = document.getElementById("appSidebar");
+      if (sb) sb.classList.remove("mobile-open");
       renderCurrentModule();
     }
 
     function handleProjectChange(projectId) {
       appState.selectedProjectId = projectId;
+      appState.overviewPage = 1;
+      appState.assignmentPage = 1;
+      appState.genericPage = 1;
       updateBadgesAndContext();
       renderCurrentModule();
     }
@@ -1222,6 +1540,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function handleSearchChange(val) {
       appState.searchKeyword = val || "";
+      appState.overviewPage = 1;
+      appState.assignmentPage = 1;
+      appState.genericPage = 1;
       renderCurrentModule();
     }
 
@@ -1230,28 +1551,158 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const viewport = document.getElementById("moduleViewport");
       if (!viewport) return;
 
-      switch (appState.activeModule) {
-        case "overview":
-          viewport.innerHTML = renderOverviewModule();
-          break;
-        case "ingestion":
-          viewport.innerHTML = renderIngestionModule();
-          break;
-        case "assignment":
-          viewport.innerHTML = renderAssignmentModule();
-          break;
-        case "reconciliation":
-          viewport.innerHTML = renderReconciliationModule();
-          break;
-        case "reports":
-          viewport.innerHTML = renderReportsModule();
-          break;
-        case "archive":
-          viewport.innerHTML = renderArchiveModule();
-          break;
-        default:
-          viewport.innerHTML = renderOverviewModule();
+      if (!isCollectionMode()) {
+        viewport.innerHTML = renderGenericIndustryModule();
+        return;
       }
+
+      switch (appState.activeModule) {
+        case "overview": viewport.innerHTML = renderOverviewModule(); break;
+        case "ingestion": viewport.innerHTML = renderIngestionModule(); break;
+        case "assignment": viewport.innerHTML = renderAssignmentModule(); break;
+        case "reconciliation": viewport.innerHTML = renderReconciliationModule(); break;
+        case "reports": viewport.innerHTML = renderReportsModule(); break;
+        case "archive": viewport.innerHTML = renderArchiveModule(); break;
+        default: viewport.innerHTML = renderOverviewModule();
+      }
+    }
+
+    // =========================================================================
+    // 通用多行业 Schema 驱动工作台（支持电商/云成本/游戏/任意 PRD 解析结果）
+    // =========================================================================
+    function renderGenericIndustryModule() {
+      const d = appState.data || {};
+      const schema = d.ui_schema || {};
+      const records = (d.records || []).filter(matchesGlobalFilter);
+      const projects = d.projects || [];
+      const mod = appState.activeModule || "overview";
+
+      // 计算通用 4 张 KPI
+      const kpis = schema.kpis || [];
+      let html = '<div class="kpi-grid">';
+      kpis.forEach(function(k) {
+        let sum = 0;
+        records.forEach(function(r) { sum += Number(r[k.field] || 0); });
+        const colorStyle = k.color === "success" ? "color:var(--success)" : (k.color === "warning" ? "color:var(--warning)" : (k.color === "primary" ? "color:var(--primary)" : ""));
+        html += '<div class="kpi-card">' +
+          '<div class="kpi-label"><span>' + escapeHtml(k.label) + '</span><span class="badge badge-indigo">' + records.length + ' 条记录</span></div>' +
+          '<div class="kpi-value num" style="' + colorStyle + '">' + formatMoney(sum) + '</div>' +
+          '<div class="kpi-sub"><span>' + escapeHtml(schema.entity_label || "业务记录") + '实时聚合</span><span>100% 联动</span></div>' +
+        '</div>';
+      });
+      html += '</div>';
+
+      if (mod === "overview") {
+        const chartItems = projects.map(function(p) {
+          const sub = (d.records || []).filter(function(r) { return r.project_id === p.project_id; });
+          let vA = 0, vB = 0;
+          sub.forEach(function(r) { vA += Number(r.metric_primary || 0); vB += Number(r.metric_confirmed || 0); });
+          return { name: p.project_name, shortName: p.project_name.split("·")[0].trim(), subLabel: sub.length + " 笔", valA: vA, valB: vB };
+        });
+        html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
+          '<div class="card-title">' + escapeHtml(schema.chart_title || "各条线核心指标对比") + '</div>' +
+          '<div class="card-subtitle">动态 SVG 柱状对比图 · 支持鼠标悬停查看精确数值</div></div></div>' +
+          '<div class="card-body">' + renderSvgGroupedBarChart(chartItems, schema.chart_primary_label || "计划值", schema.chart_secondary_label || "完成值", false) + '</div></div>';
+      }
+
+      if (mod === "rules") {
+        html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
+          '<div class="card-title">业务条线与口径规则配置</div>' +
+          '<div class="card-subtitle">管理各业务条线核算口径、负责主管与状态</div></div></div>' +
+          '<div class="table-wrap"><table class="data-table"><thead><tr><th>条线编号</th><th>条线名称</th><th>责任人</th><th>核心口径公式</th><th>状态</th></tr></thead><tbody>';
+        projects.forEach(function(p) {
+          html += '<tr><td class="num"><strong>' + escapeHtml(p.project_id) + '</strong></td><td>' + escapeHtml(p.project_name) + '</td><td>' + escapeHtml(p.manager) + '</td><td>' + escapeHtml(p.caliber_name) + '</td><td><span class="badge badge-success">' + escapeHtml(p.status) + '</span></td></tr>';
+        });
+        html += '</tbody></table></div></div>';
+        return html;
+      }
+
+      // 明细主表（支持状态筛选 + 真分页 + 核销操作）
+      const statuses = [];
+      records.forEach(function(r) { if (statuses.indexOf(r.status) === -1) statuses.push(r.status); });
+      const filtered = records.filter(function(r) {
+        if (mod === "reconcile" && appState.genericStatusFilter === "ALL") return true;
+        if (appState.genericStatusFilter === "ALL") return true;
+        return r.status === appState.genericStatusFilter;
+      });
+
+      html += '<div class="filter-row"><div class="chip-group">' +
+        '<button class="filter-chip ' + (appState.genericStatusFilter === "ALL" ? "active" : "") + '" onclick="setGenericStatusFilter(\'ALL\')">全部 (' + records.length + ')</button>';
+      statuses.forEach(function(st) {
+        html += '<button class="filter-chip ' + (appState.genericStatusFilter === st ? "active" : "") + '" onclick="setGenericStatusFilter(\'' + escapeHtml(st) + '\')">' + escapeHtml(st) + '</button>';
+      });
+      html += '</div></div>';
+
+      const pageSize = appState.pageSize;
+      const start = (appState.genericPage - 1) * pageSize;
+      const pageRows = filtered.slice(start, start + pageSize);
+      const cols = schema.columns || [];
+
+      html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
+        '<div class="card-title">' + escapeHtml(schema.entity_label || "业务明细") + '台账（共 ' + filtered.length + ' 条）</div>' +
+        '<div class="card-subtitle">支持详情抽屉穿透查看与异常单据核验确认，结果实时联动顶部 KPI 与图表</div></div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr>';
+      cols.forEach(function(c) { html += '<th>' + escapeHtml(c.label) + '</th>'; });
+      html += '<th>操作</th></tr></thead><tbody>';
+
+      pageRows.forEach(function(r) {
+        html += '<tr>';
+        cols.forEach(function(c) {
+          const val = r[c.key];
+          if (c.type === "money") html += '<td class="num">' + formatMoney(val) + '</td>';
+          else if (c.type === "mono") html += '<td class="num"><strong>' + escapeHtml(val) + '</strong></td>';
+          else if (c.type === "badge") html += '<td><span class="badge badge-indigo">' + escapeHtml(val) + '</span></td>';
+          else if (c.type === "status") {
+            const cls = (String(val).indexOf("异常") !== -1 || String(val).indexOf("闲置") !== -1 || String(val).indexOf("待") !== -1) ? "badge-warning" : "badge-success";
+            html += '<td><span class="badge ' + cls + '">' + escapeHtml(val) + '</span></td>';
+          } else html += '<td>' + escapeHtml(val) + '</td>';
+        });
+        html += '<td><div style="display:flex;gap:6px">' +
+          '<button class="btn btn-xs" onclick="openGenericRecordDrawer(\'' + escapeHtml(r.record_id) + '\')">详情</button>' +
+          (hasPermission("reconcile") && String(r.status).indexOf("已") !== 0
+            ? '<button class="btn btn-xs btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">核验通过</button>'
+            : '') +
+          '</div></td></tr>';
+      });
+      html += '</tbody></table></div>' + renderPaginationBar(filtered.length, appState.genericPage, pageSize, "setGenericPage") + '</div>';
+      return html;
+    }
+
+    function setGenericStatusFilter(st) {
+      appState.genericStatusFilter = st;
+      appState.genericPage = 1;
+      renderCurrentModule();
+    }
+
+    function openGenericRecordDrawer(recId) {
+      const r = (appState.data.records || []).find(function(item) { return item.record_id === recId; });
+      if (!r) return;
+      const bodyHtml = '<div class="kv-grid">' +
+        '<div><div class="kv-item-label">单据编号</div><div class="kv-item-val num">' + escapeHtml(r.record_id) + '</div></div>' +
+        '<div><div class="kv-item-label">所属条线</div><div class="kv-item-val">' + escapeHtml(r.project_name) + '</div></div>' +
+        '<div><div class="kv-item-label">业务事项</div><div class="kv-item-val">' + escapeHtml(r.title) + '</div></div>' +
+        '<div><div class="kv-item-label">当前状态</div><div class="kv-item-val">' + escapeHtml(r.status) + '</div></div>' +
+        '<div><div class="kv-item-label">主规模金额</div><div class="kv-item-val num">' + formatMoney(r.metric_primary) + '</div></div>' +
+        '<div><div class="kv-item-label">已核验金额</div><div class="kv-item-val num" style="color:var(--success)">' + formatMoney(r.metric_confirmed) + '</div></div>' +
+        '</div><div class="card"><div class="card-header"><div class="card-title">业务校验与流转说明</div></div><div class="card-body"><p>' + escapeHtml(r.detail_note) + '</p></div></div>';
+      const footerHtml = hasPermission("reconcile") && String(r.status).indexOf("已") !== 0
+        ? '<button class="btn btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">确认核验并更新</button>'
+        : '<button class="btn btn-primary" onclick="closeDrawer()">关闭</button>';
+      openDrawer("单据详情穿透 · " + r.record_id, bodyHtml, footerHtml);
+    }
+
+    function approveGenericRecord(recId) {
+      if (!hasPermission("reconcile")) { showToast("当前角色无核验操作权限"); return; }
+      const r = (appState.data.records || []).find(function(item) { return item.record_id === recId; });
+      if (!r) return;
+      r.status = "已核验生效";
+      r.metric_confirmed = Number(r.metric_confirmed || 0) + Number(r.metric_pending || 0) * 0.5;
+      r.metric_pending = Math.round(Number(r.metric_pending || 0) * 0.5 * 100) / 100;
+      r.updated_at = getNowTimeStr();
+      saveState();
+      closeDrawer();
+      renderCurrentModule();
+      showToast("单据 " + recId + " 已核验生效，统计指标已实时刷新！");
     }
 
     // =========================================================================
@@ -1387,7 +1838,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '</thead>' +
             '<tbody>';
 
-      filteredCases.slice(0, 20).forEach(function(c) {
+      const pageSize = appState.pageSize;
+      const start = (appState.overviewPage - 1) * pageSize;
+      const pageCases = filteredCases.slice(start, start + pageSize);
+
+      pageCases.forEach(function(c) {
         const admBadge = c.admission_status === "准入通过"
           ? "badge-success"
           : (c.admission_status === "硬性阻断" ? "badge-danger" : "badge-warning");
@@ -1406,7 +1861,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '</tr>';
       });
 
-      html += '</tbody></table></div></div>';
+      html += '</tbody></table></div>' + renderPaginationBar(filteredCases.length, appState.overviewPage, pageSize, "setOverviewPage") + '</div>';
       return html;
     }
 
@@ -1414,85 +1869,89 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const d = appState.data;
       const projects = d.projects || [];
       const allCases = d.cases || [];
-      let rowsHtml = "";
 
-      projects.forEach(function(p) {
+      const chartItems = projects.map(function(p) {
         const pCases = allCases.filter(function(c) { return c.project_id === p.project_id; });
-        let pSum = 0, tSum = 0, rSum = 0, pendSum = 0;
+        let pSum = 0, tSum = 0, rSum = 0;
         pCases.forEach(function(c) {
           pSum += Number(c.principal_amount || 0);
           tSum += Number(c.total_debt_amount || 0);
           rSum += Number(c.repaid_amount || 0);
-          pendSum += Number(c.pending_reconcile_amount || 0);
         });
-
         const ratePrincipal = pSum > 0 ? (rSum / pSum) * 100 : 0;
         const rateTotal = tSum > 0 ? (rSum / tSum) * 100 : 0;
-        let activeRate = ratePrincipal;
-        let caliberText = "委案本金口径";
-
-        if (appState.overviewChartCaliber === "total") {
-          activeRate = rateTotal;
-          caliberText = "委案总额口径";
-        } else if (appState.overviewChartCaliber === "project_default") {
-          if (p.caliber_code === "total_amount_ratio") {
-            activeRate = rateTotal;
-            caliberText = "契约默认：委案总额口径";
-          } else {
-            activeRate = ratePrincipal;
-            caliberText = "契约默认：委案本金口径";
-          }
-        }
-
-        const barWidth = Math.min(100, Math.max(6, activeRate * 2.8)).toFixed(1);
-        rowsHtml += '<div style="margin-bottom:14px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
-            '<div><strong>' + escapeHtml(p.project_name) + '</strong> <span class="cell-muted">（' + caliberText + '）</span></div>' +
-            '<div class="num"><strong>' + activeRate.toFixed(2) + '%</strong> <span class="cell-muted">｜实收 ' + formatMoney(rSum) + ' / 待对账 ' + formatMoney(pendSum) + '</span></div>' +
-          '</div>' +
-          '<div class="progress-bar-bg" style="height:10px">' +
-            '<div class="progress-bar-fill" style="width:' + barWidth + '%"></div>' +
-          '</div>' +
-        '</div>';
+        return {
+          name: p.project_name,
+          shortName: p.project_name.split("·")[0].trim(),
+          subLabel: p.caliber_code === "total_amount_ratio" ? "契约:总额" : "契约:本金",
+          valA: appState.overviewChartCaliber === "total" ? rateTotal : ratePrincipal,
+          valB: appState.overviewChartCaliber === "principal" ? ratePrincipal : rateTotal
+        };
       });
 
-      return rowsHtml;
+      const labelA = appState.overviewChartCaliber === "total" ? "委案总额口径(%)" : "委案本金口径(%)";
+      const labelB = appState.overviewChartCaliber === "principal" ? "委案本金口径(%)" : "委案总额口径(%)";
+      return renderSvgGroupedBarChart(chartItems, labelA, labelB, true);
     }
 
     function renderPendingQueueList() {
-      const items = [
-        {
-          tag: "资料清洗",
-          badge: "badge-warning",
-          title: "海尔消金日常台账发现 5 条『回款金额』同名异义冲突与 7 条重复登记",
-          actionText: "前往清洗确认",
-          onClick: "switchModule('ingestion')"
-        },
-        {
-          tag: "合规复核",
-          badge: "badge-danger",
-          title: "江苏银行专案坐席张伟外呼转写命中『移交派出所经侦』高危禁语",
-          actionText: "立即核听裁定",
-          onClick: "switchModule('assignment'); setAssignmentSubTab('compliance')"
-        },
-        {
-          tag: "双向对账",
-          badge: "badge-danger",
-          title: "江苏银行专案发现 15,000 元重复报单差额，已自动阻断日报终版发布",
-          actionText: "前往对账冲销",
-          onClick: "switchModule('reconciliation')"
-        },
-        {
-          tag: "尽调匹配",
-          badge: "badge-info",
-          title: "江苏银行第4批尽调资料：准确命中 1,640 户，发现 18 户同名多候选冲突待人工核实",
-          actionText: "查阅匹配报告",
-          onClick: "switchModule('archive'); setArchiveSubTab('duediligence')"
+      const d = appState.data || {};
+      const items = [];
+
+      (d.ingestion_batches || []).filter(matchesGlobalFilter).forEach(function(b) {
+        if (b.status !== "已入库生效") {
+          items.push({
+            tag: "资料清洗",
+            badge: "badge-warning",
+            title: b.project_name + " 批次 " + b.batch_id + "（" + b.status + "，含 " + b.conflict_rows + " 处冲突）",
+            actionText: "前往清洗确认",
+            onClick: "switchModule('ingestion')"
+          });
         }
-      ];
+      });
+
+      (d.compliance_reviews || []).filter(matchesGlobalFilter).forEach(function(c) {
+        if (c.review_status === "待人工复核" || c.review_status === "待补充上下文") {
+          items.push({
+            tag: "合规复核",
+            badge: c.risk_level === "高危" ? "badge-danger" : "badge-warning",
+            title: c.project_name + " 坐席 " + c.collector_name + "（" + c.review_status + "）",
+            actionText: "立即核听裁定",
+            onClick: "switchModule('assignment'); setAssignmentSubTab('compliance')"
+          });
+        }
+      });
+
+      (d.reconciliations || []).filter(matchesGlobalFilter).forEach(function(r) {
+        if (r.status === "待人工裁定") {
+          items.push({
+            tag: "双向对账",
+            badge: "badge-danger",
+            title: r.project_name + " 对账单 " + r.recon_id + "（" + r.category + "，差额 " + formatMoney(r.diff_amount) + "）",
+            actionText: "前往对账核销",
+            onClick: "switchModule('reconciliation')"
+          });
+        }
+      });
+
+      (d.due_diligence_tasks || []).filter(matchesGlobalFilter).forEach(function(dd) {
+        if (dd.status !== "已完成整理可流转") {
+          items.push({
+            tag: "尽调匹配",
+            badge: "badge-info",
+            title: dd.package_name + "（待人工核销 " + (dd.multi_candidate_count || 0) + " 户多候选）",
+            actionText: "逐户核对冲突",
+            onClick: "switchModule('archive'); setArchiveSubTab('duediligence')"
+          });
+        }
+      });
+
+      if (items.length === 0) {
+        return '<div style="padding:28px 12px;text-align:center;color:var(--success);font-weight:600">🎉 当前筛选范围内的跨岗位待办事项已全部处理完毕！</div>';
+      }
 
       let html = "";
-      items.forEach(function(it) {
+      items.slice(0, 6).forEach(function(it) {
         html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">' +
           '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
             '<span class="badge ' + it.badge + '">' + it.tag + '</span>' +
@@ -1670,18 +2129,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!b.anomalies || b.anomalies.length === 0) {
         anomalyRows = '<div class="cell-muted">当前批次未检测到跨渠道字段冲突或关键要素缺失。</div>';
       } else {
-        anomalyRows = '<table class="data-table"><thead><tr><th>定位行</th><th>债务人</th><th>异常类型</th><th>原始冲突值与处理建议</th><th>状态</th></tr></thead><tbody>';
-        b.anomalies.forEach(function(a) {
+        anomalyRows = '<table class="data-table"><thead><tr><th>定位行</th><th>债务人</th><th>异常类型</th><th>原始冲突值</th><th>人工纠偏确认值</th><th>状态</th></tr></thead><tbody>';
+        b.anomalies.forEach(function(a, idx) {
+          const curFix = a.resolved_value || a.suggested_fix;
           anomalyRows += '<tr>' +
             '<td class="num">' + escapeHtml(a.row_ref) + '</td>' +
             '<td><strong>' + escapeHtml(a.debtor_name) + '</strong></td>' +
             '<td><span class="badge badge-warning">' + escapeHtml(a.issue_type) + '</span></td>' +
-            '<td><div>' + escapeHtml(a.raw_value) + '</div><div class="cell-muted">建议：' + escapeHtml(a.suggested_fix) + '</div></td>' +
+            '<td style="max-width:200px">' + escapeHtml(a.raw_value) + '</td>' +
+            '<td><input type="text" class="text-input" style="min-width:190px;padding:4px 8px;font-size:12px" id="anomalyFix_' + idx + '" value="' + escapeHtml(curFix) + '" /></td>' +
             '<td><span class="badge ' + (a.resolution_status === "已确认修正" ? "badge-success" : "badge-warning") + '">' + escapeHtml(a.resolution_status) + '</span></td>' +
           '</tr>';
         });
         anomalyRows += '</tbody></table>';
       }
+
+      const rawExcerptHtml = b.raw_source_excerpt
+        ? '<div class="source-compare-box">' +
+            '<div class="source-raw-panel"><strong>📄 原始文本 / 邮件 / 企微截图抽取原件：</strong><div style="margin-top:6px">' + escapeHtml(b.raw_source_excerpt) + '</div></div>' +
+            '<div class="source-raw-panel" style="background:#FFFFFF"><strong>🔧 清洗引擎自动识别结果：</strong><div style="margin-top:6px">' + escapeHtml(b.quality_note) + '</div><div class="cell-muted" style="margin-top:6px">映射规则：' + escapeHtml(b.mapping_version) + '</div></div>' +
+          '</div>'
+        : '';
 
       const bodyHtml =
         '<div class="kv-grid">' +
@@ -1690,19 +2158,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">原始文件名</div><div class="kv-item-val">' + escapeHtml(b.file_name) + '</div></div>' +
           '<div><div class="kv-item-label">清洗质量摘要</div><div class="kv-item-val">' + escapeHtml(b.quality_note) + '</div></div>' +
         '</div>' +
+        rawExcerptHtml +
         '<div class="card"><div class="card-header"><div class="card-title">同名异义 / 异名同义字段映射转换规则表</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>原始表字段</th><th>中心标准字段</th><th>样本转换前后对比</th><th>清洗转换规则</th><th>状态</th></tr></thead><tbody>' +
         mappingRows + '</tbody></table></div></div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">异常与冲突记录裁定明细</div></div><div class="card-body">' +
+        '<div class="card"><div class="card-header"><div class="card-title">异常与冲突记录对照纠偏明细</div></div><div class="card-body">' +
         anomalyRows + '</div></div>';
 
       const footerHtml =
-        (b.status !== "已入库生效"
+        (b.status !== "已入库生效" && hasPermission("ingest_confirm")
           ? '<button class="btn btn-danger-outline" onclick="rejectBatchIngestion(\'' + escapeHtml(b.batch_id) + '\')">退回补件</button>' +
-            '<button class="btn btn-primary" onclick="approveBatchIngestion(\'' + escapeHtml(b.batch_id) + '\')">一键采纳清洗规则并入库</button>'
+            '<button class="btn btn-primary" onclick="approveBatchIngestion(\'' + escapeHtml(b.batch_id) + '\')">保存纠偏并确认入库</button>'
           : '<button class="btn btn-primary" onclick="closeDrawer()">关闭</button>');
 
-      openDrawer("批次清洗与字段映射审阅 · " + b.batch_id, bodyHtml, footerHtml);
+      openDrawer("批次清洗与原件对照审阅 · " + b.batch_id, bodyHtml, footerHtml);
     }
 
     function approveBatchIngestion(batchId) {
@@ -1714,11 +2183,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!b) return;
       b.status = "已入库生效";
       (b.field_mappings || []).forEach(function(m) { m.status = "已对齐"; });
-      (b.anomalies || []).forEach(function(a) { a.resolution_status = "已确认修正"; });
+      (b.anomalies || []).forEach(function(a, idx) {
+        const inp = document.getElementById("anomalyFix_" + idx);
+        if (inp && inp.value.trim()) a.resolved_value = inp.value.trim();
+        a.resolution_status = "已确认修正";
+      });
+
+      // 真联动：将入库批次的新增有效记录真实合入 cases 案件池，同步更新报表与总览 KPI
+      const cases = appState.data.cases || [];
+      const prefix = (b.project_id || "PRJ-NEW-01").split("-")[1] || "NEW";
+      const newCaseId = prefix + "-IN-" + String(cases.length + 1).padStart(4, "0");
+      const alreadyMerged = cases.some(function(c) { return c.batch_id === batchId && c.case_id.indexOf("-IN-") !== -1; });
+      if (!alreadyMerged) {
+        cases.unshift({
+          case_id: newCaseId,
+          contract_no: "CTR-" + prefix + "-" + (9000 + cases.length),
+          project_id: b.project_id,
+          project_name: b.project_name,
+          batch_id: b.batch_id,
+          debtor_name: "孙*明",
+          id_card_masked: "320105199004****33",
+          phone_masked: "139****" + (4000 + cases.length),
+          city: "南京市",
+          overdue_stage: "M2",
+          overdue_days: 58,
+          principal_amount: 32000.00,
+          total_debt_amount: 36800.00,
+          repaid_amount: 0.00,
+          pending_reconcile_amount: b.source_channel === "业务员日常跟进资料" ? 3200.00 : 0.00,
+          admission_status: b.source_channel === "邮件与工作微信文件" ? "硬性阻断" : "准入通过",
+          admission_reason: "来自批次 " + b.batch_id + " 人工核对入库生效",
+          assigned_group: "华东一组",
+          assigned_collector: b.source_channel === "邮件与工作微信文件" ? "未分配（已阻断）" : "王强",
+          scheme_a_collector: "王强",
+          scheme_b_collector: "李娜",
+          collection_status: b.source_channel === "邮件与工作微信文件" ? "暂停催收" : "跟进中",
+          last_follow_time: getNowTimeStr(),
+          updated_at: getNowTimeStr()
+        });
+      }
+
       saveState();
       closeDrawer();
       renderCurrentModule();
-      showToast("批次 " + batchId + " 已完成冲突消解并正式入库生效！");
+      showToast("批次 " + batchId + " 已完成原件纠偏并合并进入案件池，KPI 与报表已联动重算！");
     }
 
     function rejectBatchIngestion(batchId) {
@@ -1880,23 +2388,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '</div>' +
       '</div>';
 
-      // 8 名坐席负载卡片网格
+      // 8 名坐席负载卡片网格（基于当前有效案件池实时统计，支持超限溢出警告）
+      const validPool = cases.filter(function(c) { return c.admission_status === "准入通过"; });
       html += '<div class="collector-grid">';
       collectors.forEach(function(col) {
-        const effectiveCap = Math.max(20, col.max_cap + appState.customCapDelta);
-        const simCases = appState.activeScheme === "A" ? col.scheme_a_cases : col.scheme_b_cases;
+        const effectiveCap = Math.max(15, col.max_cap + appState.customCapDelta);
+        const simCases = validPool.filter(function(c) {
+          const target = appState.activeScheme === "A" ? c.scheme_a_collector : c.scheme_b_collector;
+          return target === col.name;
+        }).length;
+        const activeCases = col.current_cases || 0;
         const pct = Math.min(100, Math.round((simCases / effectiveCap) * 100));
-        const barColor = pct > 95 ? "var(--danger)" : (pct > 85 ? "var(--warning)" : "var(--primary)");
+        const overloaded = simCases > effectiveCap;
+        const barColor = overloaded ? "var(--danger)" : (pct > 85 ? "var(--warning)" : "var(--primary)");
 
         html += '<div class="collector-card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<strong>' + escapeHtml(col.name) + '</strong>' +
-            '<span class="badge badge-neutral">' + escapeHtml(col.specialty_stage) + ' 专长</span>' +
+            '<span class="badge ' + (overloaded ? 'badge-danger' : 'badge-neutral') + '">' + (overloaded ? '超上限预警' : escapeHtml(col.specialty_stage) + ' 专长') + '</span>' +
           '</div>' +
-          '<div class="cell-muted" style="margin-top:2px">' + escapeHtml(col.group_name) + '</div>' +
+          '<div class="cell-muted" style="margin-top:2px">' + escapeHtml(col.group_name) + ' · 当前在手 ' + activeCases + ' 户</div>' +
           '<div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + pct + '%;background:' + barColor + '"></div></div>' +
           '<div style="display:flex;justify-content:space-between;font-size:12px" class="num">' +
-            '<span>方案' + appState.activeScheme + '分配：<strong>' + simCases + '</strong> / ' + effectiveCap + ' 户</span>' +
+            '<span>方案' + appState.activeScheme + '预演：<strong>' + simCases + '</strong> / ' + effectiveCap + ' 户</span>' +
             '<span>合规分 ' + col.compliance_score + '</span>' +
           '</div>' +
         '</div>';
@@ -1913,7 +2427,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '<div class="card-header">' +
           '<div class="card-title-group">' +
             '<div class="card-title">案件准入校验与 A/B 方案分案对照表（共 ' + filteredCases.length + ' 户）</div>' +
-            '<div class="card-subtitle">支持人工覆写准入状态或单独调整承接坐席</div>' +
+            '<div class="card-subtitle">支持人工覆写准入状态或单独调整承接坐席，下发时自动校验坐席负荷上限</div>' +
           '</div>' +
           '<div class="chip-group">' +
             '<button class="filter-chip ' + (appState.assignmentAdmissionFilter === "ALL" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'ALL\')">全部 (' + cases.length + ')</button>' +
@@ -1940,7 +2454,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             '</thead>' +
             '<tbody>';
 
-      filteredCases.slice(0, 18).forEach(function(c) {
+      const pageSize = appState.pageSize;
+      const start = (appState.assignmentPage - 1) * pageSize;
+      const pageRows = filteredCases.slice(start, start + pageSize);
+
+      pageRows.forEach(function(c) {
         const badgeCls = c.admission_status === "准入通过"
           ? "badge-success"
           : (c.admission_status === "硬性阻断" ? "badge-danger" : "badge-warning");
@@ -1958,7 +2476,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '</tr>';
       });
 
-      html += '</tbody></table></div></div>';
+      html += '</tbody></table></div>' + renderPaginationBar(filteredCases.length, appState.assignmentPage, pageSize, "setAssignmentPage") + '</div>';
       return html;
     }
 
@@ -1996,9 +2514,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       showToast("已按【方案 " + scheme + "】正式下发 " + updated + " 户准入通过案件的分案清单！");
     }
 
-    // 二级视图 3B：外呼与企微文本合规复核
+    // 二级视图 3B：外呼与企微文本合规复核（支持确认违规生成风险单、标记误报、退回补充上下文）
     function renderComplianceSubView() {
       const reviews = (appState.data.compliance_reviews || []).filter(matchesGlobalFilter);
+      const pendingCnt = reviews.filter(function(r) { return r.review_status === "待人工复核"; }).length;
+      const violationCnt = reviews.filter(function(r) { return r.review_status === "确认违规"; }).length;
+      const fpCnt = reviews.filter(function(r) { return r.review_status === "判定误报"; }).length;
+      const needCtxCnt = reviews.filter(function(r) { return r.review_status === "待补充上下文"; }).length;
+
       const filtered = reviews.filter(function(r) {
         if (appState.complianceStatusFilter === "ALL") return true;
         return r.review_status === appState.complianceStatusFilter;
@@ -2007,9 +2530,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let html = '<div class="filter-row">' +
         '<div class="chip-group">' +
           '<button class="filter-chip ' + (appState.complianceStatusFilter === "ALL" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'ALL\')">全部质检记录 (' + reviews.length + ')</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "待人工复核" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待人工复核\')">待人工复核</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "确认违规" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'确认违规\')">确认违规</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "判定误报" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'判定误报\')">判定误报(已剔除)</button>' +
+          '<button class="filter-chip ' + (appState.complianceStatusFilter === "待人工复核" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待人工复核\')">待人工复核 (' + pendingCnt + ')</button>' +
+          '<button class="filter-chip ' + (appState.complianceStatusFilter === "确认违规" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'确认违规\')">确认违规 (' + violationCnt + ')</button>' +
+          '<button class="filter-chip ' + (appState.complianceStatusFilter === "判定误报" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'判定误报\')">误报剔除 (' + fpCnt + ')</button>' +
+          '<button class="filter-chip ' + (appState.complianceStatusFilter === "待补充上下文" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待补充上下文\')">待补充上下文 (' + needCtxCnt + ')</button>' +
         '</div>' +
       '</div>';
 
@@ -2017,7 +2541,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '<div class="card-header">' +
           '<div class="card-title-group">' +
             '<div class="card-title">外呼录音转写与工作微信文本合规复核工作台</div>' +
-            '<div class="card-subtitle">AI 自动标记敏感禁语、超时段外呼与私自减免承诺；所有疑点必须经合规专员人工复核定性后方可计入考核</div>' +
+            '<div class="card-subtitle">上下文不足时支持『退回补充上下文』暂不裁定；确认违规后自动生成风险闭环单并扣减坐席合规分</div>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2040,12 +2564,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const riskBadge = r.risk_level === "高危" ? "badge-danger" : (r.risk_level === "中危" ? "badge-warning" : "badge-info");
         const stBadge = r.review_status === "待人工复核"
           ? "badge-warning"
-          : (r.review_status === "确认违规" ? "badge-danger" : "badge-success");
+          : (r.review_status === "确认违规" ? "badge-danger" : (r.review_status === "待补充上下文" ? "badge-info" : "badge-success"));
 
         const snippetHtml = escapeHtml(r.transcript_snippet).replace(
           escapeHtml(r.highlighted_phrase),
           '<span class="highlight-risk">' + escapeHtml(r.highlighted_phrase) + '</span>'
         );
+
+        const canReview = hasPermission("compliance_review") && (r.review_status === "待人工复核" || r.review_status === "待补充上下文");
 
         html += '<tr>' +
           '<td class="num"><strong>' + escapeHtml(r.review_id) + '</strong><div class="cell-muted">' + escapeHtml(r.call_time) + '</div></td>' +
@@ -2056,11 +2582,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<td style="max-width:340px">' + snippetHtml + '</td>' +
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.review_status) + '</span><div class="cell-muted">' + escapeHtml(r.reviewer) + '</div></td>' +
           '<td>' +
-            '<div style="display:flex;gap:6px">' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
               '<button class="btn btn-xs" onclick="openComplianceDrawer(\'' + escapeHtml(r.review_id) + '\')">审阅详情</button>' +
-              (r.review_status === "待人工复核"
+              (canReview
                 ? '<button class="btn btn-xs btn-danger-outline" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'确认违规\')">确认违规</button>' +
-                  '<button class="btn btn-xs" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'判定误报\')">标记误报</button>'
+                  '<button class="btn btn-xs" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'判定误报\')">误报</button>' +
+                  '<button class="btn btn-xs" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'待补充上下文\')">退回补充</button>'
                 : '') +
             '</div>' +
           '</td>' +
@@ -2098,9 +2625,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<p><strong>人工复核备注：</strong>' + escapeHtml(r.review_note) + '</p>' +
         '</div></div>';
 
-      const footerHtml =
-        '<button class="btn" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'判定误报\')">标记为误报(不扣分)</button>' +
-        '<button class="btn btn-primary" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'确认违规\')">确认违规并转入风险跟进</button>';
+      const footerHtml = hasPermission("compliance_review")
+        ? '<button class="btn" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'待补充上下文\')">上下文不足·退回补充</button>' +
+          '<button class="btn" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'判定误报\')">标记为误报</button>' +
+          '<button class="btn btn-primary" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'确认违规\')">确认违规并生成风险单</button>'
+        : '<button class="btn btn-primary" onclick="closeDrawer()">关闭</button>';
 
       openDrawer("合规质检人工复核 · " + r.review_id, bodyHtml, footerHtml);
     }
@@ -2114,14 +2643,42 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!r) return;
       r.review_status = verdict;
       r.reviewer = getCurrentRole().user_name || "许静（合规专员）";
-      r.review_note = verdict === "确认违规"
-        ? "人工复核确认违反专案红线条款，已同步生成风险跟进单。"
-        : "人工复核确认属正常合同条款告知，标记为 AI 误报并归档。";
+
+      if (verdict === "确认违规") {
+        r.review_note = "人工复核确认违反专案红线条款，已自动生成风险闭环单并扣减坐席合规分。";
+        // 真联动 1：真实向 risk_items 写入新风险跟进单
+        const risks = appState.data.risk_items || [];
+        const alreadyRisk = risks.some(function(rk) { return rk.related_ref && rk.related_ref.indexOf(reviewId) !== -1; });
+        if (!alreadyRisk) {
+          risks.unshift({
+            risk_id: "RSK-COMP-" + String(risks.length + 1).padStart(3, "0"),
+            project_id: r.project_id,
+            project_name: r.project_name,
+            source_module: "质检合规触发",
+            risk_title: "坐席" + r.collector_name + " 违反合规条款：" + r.rule_clause,
+            risk_level: r.risk_level === "高危" ? "高风险" : "中风险",
+            trigger_basis: "合规质检单 " + reviewId + " 人工确认违规",
+            related_ref: reviewId + " / 案件 " + r.case_id,
+            assignee: r.reviewer,
+            created_at: getNowTimeStr(),
+            deadline: "2026-10-26 18:00",
+            status: "待处理",
+            action_log: "系统已联动暂停该案件外呼，并扣减坐席合规评分 3 分，待完成合规约谈后闭环。"
+          });
+        }
+        // 真联动 2：扣减对应坐席合规分
+        const col = (appState.data.collectors || []).find(function(c) { return c.name === r.collector_name; });
+        if (col) col.compliance_score = Math.max(60, Math.round((Number(col.compliance_score || 98) - 3.0) * 10) / 10);
+      } else if (verdict === "待补充上下文") {
+        r.review_note = "当前上下文不足以判断是否存在违规施压，已退回外呼组长补充完整前序录音。";
+      } else {
+        r.review_note = "人工复核确认属正常合同条款告知，标记为 AI 误报并归档。";
+      }
 
       saveState();
       closeDrawer();
       renderCurrentModule();
-      showToast("质检单 " + reviewId + " 已裁定为：" + verdict);
+      showToast("质检单 " + reviewId + " 已裁定为：" + verdict + (verdict === "确认违规" ? "（已生成风险单）" : ""));
     }
 
     // =========================================================================
@@ -2269,29 +2826,33 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const r = (appState.data.reconciliations || []).find(function(item) { return item.recon_id === reconId; });
       if (!r) return;
       r.status = "已修正重算";
-      r.internal_amount = r.client_amount;
+      const oldInternal = Number(r.internal_amount || 0);
+      r.internal_amount = Number(r.client_amount || 0);
       r.diff_amount = 0.0;
-      r.evidence_note = "已由财务按甲方银行实收流水完成冲销/对齐重算。";
+      r.evidence_note = "已由财务按甲方银行实收流水完成冲销/对齐重算（原内部登记 " + formatMoney(oldInternal) + " → 实收 " + formatMoney(r.client_amount) + "）。";
 
-      // 若是 REC-20261025-01，同步解锁江苏银行日报阻断状态并闭环关联风险单
-      if (reconId === "REC-20261025-01") {
-        const rpt = (appState.data.reports || []).find(function(rp) { return rp.report_id === "RPT-20261025-01"; });
-        if (rpt) {
-          rpt.stage_status = "已核算终版(对账后)";
-          rpt.publish_status = "待主管审核";
-          rpt.publisher = "孙洁（已完成对账核销）";
+      // 通用真联动 1：同步更新对应案件的已对账实收与待对账挂账金额
+      const targetCase = (appState.data.cases || []).find(function(c) { return c.case_id === r.case_id; });
+      if (targetCase) {
+        if (Number(r.client_amount || 0) > 0) {
+          targetCase.repaid_amount = Math.max(Number(targetCase.repaid_amount || 0), Number(r.client_amount || 0));
         }
-        const rsk = (appState.data.risk_items || []).find(function(rk) { return rk.risk_id === "RSK-20261025-02"; });
-        if (rsk) {
-          rsk.status = "已闭环归档";
-          rsk.action_log = "财务已完成 15,000 元重复报单冲销，江苏银行日报已解除发布锁定。";
-        }
+        targetCase.pending_reconcile_amount = 0.0;
+        targetCase.updated_at = getNowTimeStr();
       }
+
+      // 通用真联动 2：自动闭环关联该对账单号的风险事项（不再写死 REC-20261025-01）
+      (appState.data.risk_items || []).forEach(function(rk) {
+        if (rk.related_ref && rk.related_ref.indexOf(reconId) !== -1 && rk.status !== "已闭环归档") {
+          rk.status = "已闭环归档";
+          rk.action_log = "财务已完成对账单 " + reconId + " 冲销与重算，关联风险自动闭环。";
+        }
+      });
 
       saveState();
       closeDrawer();
       renderCurrentModule();
-      showToast("对账单 " + reconId + " 已按甲方流水裁定重算，下游报表数据已同步更新！");
+      showToast("对账单 " + reconId + " 已按甲方流水裁定重算，案件与下游报表实收已同步重算！");
     }
 
     // 二级视图 4B：风险监测与闭环跟进
@@ -2515,13 +3076,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const rp = (appState.data.reports || []).find(function(item) { return item.report_id === reportId; });
       if (!rp) return;
       if (rp.publish_status.indexOf("阻断") !== -1) {
-        showToast("发布拦截：请先在【对账核算】模块处理未决重复报单差异 (REC-20261025-01)！");
+        showToast("发布拦截：当前项目尚有未裁定的财务对账差异，请先在【对账核算】模块核销！");
         return;
       }
       rp.stage_status = "已核算终版(对账后)";
       rp.publish_status = "已授权发布";
       rp.publisher = getCurrentRole().user_name || "周敏（运营主管）";
-      rp.published_at = "2026-10-25 15:20";
+      rp.published_at = getNowTimeStr();
       saveState();
       closeDrawer();
       renderCurrentModule();
@@ -2535,8 +3096,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const subTab = appState.archiveSubTab;
       let html = '<div class="subtab-bar">' +
         '<button class="subtab-btn ' + (subTab === "history" ? "active" : "") + '" onclick="setArchiveSubTab(\'history\')">🗄️ 历史数据留存、口径澄清查询与同口径重算</button>' +
-        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')">🔍 尽调资料历史匹配与缺项整理报告</button>' +
-        '<button class="subtab-btn ' + (subTab === "rules" ? "active" : "") + '" onclick="setArchiveSubTab(\'rules\')">⚙️ 项目规则版本配置与修正留痕</button>' +
+        '<button class="subtab-btn ' + (subTab === "duediligence" ? "active" : "") + '" onclick="setArchiveSubTab(\'duediligence\')">🔍 尽调资料历史匹配与逐户冲突核对</button>' +
+        '<button class="subtab-btn ' + (subTab === "rules" ? "active" : "") + '" onclick="setArchiveSubTab(\'rules\')">⚙️ 新项目接入与规则版本配置</button>' +
       '</div>';
 
       if (subTab === "duediligence") {
@@ -2557,32 +3118,45 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderHistoryArchiveSubView() {
       const archives = (appState.data.historical_archives || []).filter(matchesGlobalFilter);
       const queryBanner = appState.historyQueryResult || (
-        "当前默认展示【对账后月报终版口径】归档快照。由于江苏银行专案在 2026年8月 发生了考核口径切换（由委案总额切换为委案本金），系统已自动挂接跨周期同口径重算列，消除同比/环比失真。"
+        "请输入自然语言查询（如『江苏银行 7-9月 本金口径 回款率』或『海尔消金 总额口径』），系统将自动核对项目、期间、指标口径与采信版本四要素并输出跨期趋势。"
       );
 
-      let html = '<div class="sandbox-bar">' +
-        '<div style="flex:1">' +
-          '<div style="font-weight:700;font-size:14px;color:var(--primary)">历史数据四要素澄清与跨期可比性查询</div>' +
-          '<div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">' + escapeHtml(queryBanner) + '</div>' +
+      let html = '<div class="sandbox-bar" style="flex-direction:column;align-items:stretch;gap:12px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
+          '<div style="flex:1;min-width:260px">' +
+            '<div style="font-weight:700;font-size:14px;color:var(--primary)">历史数据自然语言查询、四要素澄清与跨期同口径比对</div>' +
+            '<div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">' + escapeHtml(queryBanner) + '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="sandbox-controls">' +
+        '<div class="sandbox-controls" style="justify-content:flex-start">' +
+          '<input type="text" id="histNlQueryInput" class="text-input" style="min-width:260px;flex:1" placeholder="输入自然语言查询，如：江苏银行 7到9月 本金口径 回款率..." value="' + escapeHtml(appState.historyQueryInput) + '" />' +
           '<select id="histQueryAdoption" class="select-input">' +
-            '<option value="monthly_final">采信版本：对账后月报终版（正式结算基准）</option>' +
-            '<option value="daily_process">采信版本：对账前日报口径（仅作过程参考）</option>' +
+            '<option value="monthly_final" ' + (appState.historyAdoptVer === "monthly_final" ? "selected" : "") + '>采信版本：对账后月报终版（正式结算基准）</option>' +
+            '<option value="daily_process" ' + (appState.historyAdoptVer === "daily_process" ? "selected" : "") + '>采信版本：对账前日报过程口径（仅内部参考）</option>' +
           '</select>' +
           '<select id="histQueryCaliber" class="select-input">' +
-            '<option value="principal">对比口径：统一按委案本金重算</option>' +
-            '<option value="total">对比口径：统一按委案总额(含息费)重算</option>' +
+            '<option value="principal" ' + (appState.historyCompareCaliber === "principal" ? "selected" : "") + '>对比口径：统一按委案本金重算</option>' +
+            '<option value="total" ' + (appState.historyCompareCaliber === "total" ? "selected" : "") + '>对比口径：统一按委案总额(含息费)重算</option>' +
           '</select>' +
-          '<button class="btn btn-primary" onclick="runHistoricalQueryCheck()">执行口径澄清与跨期对比</button>' +
+          '<button class="btn btn-primary" onclick="runHistoricalQueryCheck()">执行澄清与同口径重算</button>' +
         '</div>' +
       '</div>';
+
+      // SVG 跨月趋势折线图
+      const trendPoints = archives.map(function(a) {
+        const val = appState.historyCompareCaliber === "total" ? a.recalculated_rate_total : a.recalculated_rate_principal;
+        return { label: a.period_month + " (" + a.project_name.split("·")[0] + ")", value: val };
+      });
+      html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
+        '<div class="card-title">跨期同口径重算趋势图（' + (appState.historyCompareCaliber === "total" ? "委案总额口径" : "委案本金口径") + '）</div>' +
+        '<div class="card-subtitle">已将不同历史时期的口径差异统一折算至同一基准，消除同比/环比失真</div></div></div>' +
+        '<div class="card-body">' + renderSvgLineChart(trendPoints, "历史归档期回款率变化曲线 (%)") + '</div></div>';
 
       html += '<div class="card">' +
         '<div class="card-header">' +
           '<div class="card-title-group">' +
             '<div class="card-title">历史归档快照与跨周期同口径可比性重算表</div>' +
-            '<div class="card-subtitle">保留历史各月原始口径版本，同时支持按现行『委案本金口径』或『委案总额口径』一键重算，解决跨期口径变更导致同比/环比失真的问题</div>' +
+            '<div class="card-subtitle">保留历史各月原始口径版本，同时支持按现行『委案本金口径』或『委案总额口径』一键重算</div>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2621,21 +3195,44 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function runHistoricalQueryCheck() {
+      const nlEl = document.getElementById("histNlQueryInput");
       const adoptEl = document.getElementById("histQueryAdoption");
       const calEl = document.getElementById("histQueryCaliber");
-      const adoptVal = adoptEl ? adoptEl.value : "monthly_final";
-      const calVal = calEl ? calEl.value : "principal";
-      const adoptLabel = adoptVal === "monthly_final"
-        ? "【对账后月报终版口径】（已剔除未到账截图与跨期冲销差异）"
-        : "【对账前日报过程口径】（含待对账挂账，仅供内部过程督导，不可用于商务结算）";
-      const calLabel = calVal === "principal"
+      appState.historyQueryInput = nlEl ? nlEl.value.trim() : "";
+      appState.historyAdoptVer = adoptEl ? adoptEl.value : "monthly_final";
+      appState.historyCompareCaliber = calEl ? calEl.value : "principal";
+
+      // 若自然语言里提到“总额”，自动切换对比口径；提到“日报”自动切换采信版本
+      if (appState.historyQueryInput.indexOf("总额") !== -1) appState.historyCompareCaliber = "total";
+      else if (appState.historyQueryInput.indexOf("本金") !== -1) appState.historyCompareCaliber = "principal";
+      if (appState.historyQueryInput.indexOf("日报") !== -1) appState.historyAdoptVer = "daily_process";
+
+      const archives = (appState.data.historical_archives || []).filter(function(a) {
+        if (!matchesGlobalFilter(a)) return false;
+        if (!appState.historyQueryInput) return true;
+        if (appState.historyQueryInput.indexOf("海尔") !== -1) return a.project_id === "PRJ-HECF-202610";
+        if (appState.historyQueryInput.indexOf("江苏") !== -1) return a.project_id === "PRJ-JSB-202610";
+        return true;
+      });
+
+      const adoptLabel = appState.historyAdoptVer === "monthly_final"
+        ? "【对账后月报终版口径】（正式结算基准）"
+        : "【对账前日报过程口径】（仅作内部督导参考）";
+      const calLabel = appState.historyCompareCaliber === "principal"
         ? "【实收回款 ÷ 委案本金】"
         : "【实收回款 ÷ 委案总金额(含息费)】";
 
+      const seriesStr = archives.length > 0
+        ? archives.map(function(a) {
+            const r = appState.historyCompareCaliber === "total" ? a.recalculated_rate_total : a.recalculated_rate_principal;
+            return a.period_month + "(" + r.toFixed(2) + "%)";
+          }).join(" → ")
+        : "当前筛选范围暂无历史归档记录";
+
       appState.historyQueryResult =
-        "已核对查询四要素：采信版本为" + adoptLabel + "，统一对比口径为" + calLabel + "。江苏银行专案 7月→8月→9月 同口径回款率趋势为 11.79% → 12.00% → 12.10%（持续稳步上升）。";
+        "四要素澄清完成：采信 " + adoptLabel + "，统一对比口径为 " + calLabel + "。检索到 " + archives.length + " 期归档：" + seriesStr + "。";
       renderCurrentModule();
-      showToast("已完成历史查询四要素澄清与跨期同口径对齐！");
+      showToast("已完成历史查询四要素澄清与跨期同口径重算！");
     }
 
     function renderDueDiligenceSubView() {
@@ -2643,8 +3240,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let html = '<div class="card">' +
         '<div class="card-header">' +
           '<div class="card-title-group">' +
-            '<div class="card-title">新进尽调资料历史匹配、缺项标注与报告整理台账</div>' +
-            '<div class="card-subtitle">严格区分『准确命中』『多候选冲突待核』『未命中或无权限』三类结果，分层标注原始字段与历史补充字段，严禁在未命中时拼接编造历史记录</div>' +
+            '<div class="card-title">新进尽调资料历史匹配、缺项标注与逐户冲突核对台账</div>' +
+            '<div class="card-subtitle">严格区分『准确命中』『多候选冲突待核』『未命中或无权限』三类结果；多候选记录须逐户人工裁定，未命中严禁编造事实</div>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2684,10 +3281,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(dd.status) + '</span></td>' +
           '<td>' +
             '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">整理报告详情</button>' +
-              (dd.status !== "已完成整理可流转"
-                ? '<button class="btn btn-xs btn-primary" onclick="resolveDueDiligenceConflict(\'' + escapeHtml(dd.dd_id) + '\')">核销冲突并流转</button>'
-                : '') +
+              '<button class="btn btn-xs btn-primary" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">' +
+                (dd.status !== "已完成整理可流转" ? "逐户核对冲突" : "查阅整理报告") +
+              '</button>' +
             '</div>' +
           '</td>' +
         '</tr>';
@@ -2700,6 +3296,31 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function openDueDiligenceDrawer(ddId) {
       const dd = (appState.data.due_diligence_tasks || []).find(function(item) { return item.dd_id === ddId; });
       if (!dd) return;
+
+      let conflictHtml = "";
+      const cands = dd.conflict_candidates || [];
+      if (cands.length > 0) {
+        conflictHtml = '<div class="card"><div class="card-header"><div class="card-title">多候选冲突逐户核对裁定明细（严禁仅按相似度自动合并）</div></div><div class="card-body">';
+        cands.forEach(function(cf) {
+          conflictHtml += '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#F8FAFC">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+              '<strong>' + escapeHtml(cf.sample_debtor) + '（' + escapeHtml(cf.sample_city) + ' · 本金 ' + formatMoney(cf.sample_principal) + '）</strong>' +
+              '<span class="badge ' + (cf.resolution === "待核实" ? "badge-warning" : "badge-success") + '">' + escapeHtml(cf.resolution) + '</span>' +
+            '</div>' +
+            '<div class="cell-muted" style="margin-bottom:4px">• 候选 A：' + escapeHtml(cf.candidate_a) + '</div>' +
+            '<div class="cell-muted" style="margin-bottom:8px">• 候选 B：' + escapeHtml(cf.candidate_b) + '</div>' +
+            (hasPermission("dd_evaluate") && cf.resolution === "待核实"
+              ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选A\')">确认为候选 A</button>' +
+                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选B\')">确认为候选 B</button>' +
+                  '<button class="btn btn-xs" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'判定均不匹配(留空)\')">均不匹配(保持留空)</button>' +
+                '</div>'
+              : '') +
+          '</div>';
+        });
+        conflictHtml += '</div></div>';
+      }
+
       const bodyHtml =
         '<div class="kv-grid">' +
           '<div><div class="kv-item-label">尽调资料批次</div><div class="kv-item-val">' + escapeHtml(dd.package_name) + '</div></div>' +
@@ -2709,6 +3330,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '</div></div>' +
           '<div><div class="kv-item-label">下游流转条件判定</div><div class="kv-item-val" style="color:var(--primary)">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</div></div>' +
         '</div>' +
+        conflictHtml +
         '<div class="card"><div class="card-header"><div class="card-title">尽调资料信息来源分层与缺项核实说明</div></div><div class="card-body">' +
           '<p style="margin-bottom:10px"><strong>1. 来自原始尽调资料字段：</strong>' + escapeHtml(dd.original_fields || "") + '</p>' +
           '<p style="margin-bottom:10px"><strong>2. 来自历史档案库准确命中补充：</strong>' + escapeHtml(dd.supplemented_fields || "") + '</p>' +
@@ -2717,11 +3339,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '</div></div>';
 
       const footerHtml =
-        (dd.status !== "已完成整理可流转"
-          ? '<button class="btn btn-primary" onclick="resolveDueDiligenceConflict(\'' + escapeHtml(dd.dd_id) + '\')">人工核销多候选冲突并确认可转交对账</button>'
+        (dd.status !== "已完成整理可流转" && hasPermission("dd_evaluate")
+          ? '<button class="btn btn-primary" onclick="resolveDueDiligenceConflict(\'' + escapeHtml(dd.dd_id) + '\')">批量核销剩余多候选并流转</button>'
           : '<button class="btn btn-primary" onclick="closeDrawer()">完成审阅</button>');
 
-      openDrawer("尽调资料历史匹配与整理报告 · " + dd.dd_id, bodyHtml, footerHtml);
+      openDrawer("尽调资料历史匹配与逐户核对 · " + dd.dd_id, bodyHtml, footerHtml);
+    }
+
+    function resolveSingleConflictCandidate(ddId, conflictId, choice) {
+      if (!hasPermission("dd_evaluate")) { showToast("权限不足"); return; }
+      const dd = (appState.data.due_diligence_tasks || []).find(function(item) { return item.dd_id === ddId; });
+      if (!dd) return;
+      const cf = (dd.conflict_candidates || []).find(function(c) { return c.conflict_id === conflictId; });
+      if (!cf || cf.resolution !== "待核实") return;
+      cf.resolution = choice;
+      if (choice.indexOf("候选") !== -1) {
+        dd.exact_hit_count = Number(dd.exact_hit_count || 0) + 1;
+        dd.matched_history_count = dd.exact_hit_count;
+      } else {
+        dd.unmatched_count = Number(dd.unmatched_count || 0) + 1;
+      }
+      dd.multi_candidate_count = Math.max(0, Number(dd.multi_candidate_count || 0) - 1);
+      const remain = (dd.conflict_candidates || []).filter(function(c) { return c.resolution === "待核实"; }).length;
+      if (remain === 0 && dd.multi_candidate_count === 0) {
+        dd.status = "已完成整理可流转";
+        dd.handoff_status = "已满足转交对账与分案条件";
+      }
+      saveState();
+      openDueDiligenceDrawer(ddId);
+      renderCurrentModule();
+      showToast("已完成单户裁定：" + cf.sample_debtor + " → " + choice);
     }
 
     function resolveDueDiligenceConflict(ddId) {
@@ -2735,6 +3382,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       dd.exact_hit_count = Number(dd.exact_hit_count || dd.matched_history_count || 0) + resolvedCount;
       dd.matched_history_count = dd.exact_hit_count;
       dd.multi_candidate_count = 0;
+      (dd.conflict_candidates || []).forEach(function(cf) {
+        if (cf.resolution === "待核实") cf.resolution = "人工批量核实确认";
+      });
       dd.status = "已完成整理可流转";
       dd.handoff_status = "已满足转交对账与分案条件";
       dd.missing_pending_fields = "多候选同名冲突已全部核销完毕；未命中记录均按规范标注为空白缺项。";
@@ -2747,15 +3397,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderRulesConfigSubView() {
       const rules = (appState.data.rule_configs || []).filter(matchesGlobalFilter);
       let html = '<div class="filter-row">' +
-        '<div class="cell-muted">支持按甲方项目独立配置主键去重、同名异义字段映射、准入阻断与回款率公式，所有变更自动记录版本留痕。</div>' +
-        '<button class="btn btn-primary" onclick="openNewRuleModal()">+ 新增项目规则配置</button>' +
+        '<div class="cell-muted">支持接入新甲方专案，以及独立配置主键去重、同名异义映射、准入阻断与回款率公式（含版本留痕）。</div>' +
+        '<div style="display:flex;gap:8px">' +
+          (hasPermission("all") ? '<button class="btn" onclick="openNewProjectModal()">+ 接入新甲方专案</button>' : '') +
+          (hasPermission("all") ? '<button class="btn btn-primary" onclick="openNewRuleModal()">+ 新增项目规则配置</button>' : '') +
+        '</div>' +
       '</div>';
 
       html += '<div class="card">' +
         '<div class="card-header">' +
           '<div class="card-title-group">' +
             '<div class="card-title">项目规则配置中心与版本变更留痕</div>' +
-            '<div class="card-subtitle">任何口径或清洗规则调整均绑定版本号，确保历史数据可追溯、新批次按新规执行</div>' +
+            '<div class="card-subtitle">任何口径或清洗规则调整均绑定版本号，支持一键停用/回退并保留变更原因</div>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2769,6 +3422,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 '<th>生效日期 / 维护人</th>' +
                 '<th>变更原因留痕</th>' +
                 '<th>状态</th>' +
+                '<th>操作</th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>';
@@ -2781,12 +3435,74 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<td><strong>' + escapeHtml(cfg.rule_name) + '</strong><div class="cell-muted num" style="margin-top:3px">' + escapeHtml(cfg.rule_expression) + '</div></td>' +
           '<td class="num">' + escapeHtml(cfg.effective_date) + '<div class="cell-muted">' + escapeHtml(cfg.updated_by) + '</div></td>' +
           '<td style="max-width:260px">' + escapeHtml(cfg.change_reason) + '</td>' +
-          '<td><span class="badge badge-success">' + escapeHtml(cfg.status) + '</span></td>' +
+          '<td><span class="badge ' + (cfg.status === "生效中" ? "badge-success" : "badge-neutral") + '">' + escapeHtml(cfg.status) + '</span></td>' +
+          '<td>' +
+            (hasPermission("all")
+              ? '<button class="btn btn-xs" onclick="toggleRuleStatus(\'' + escapeHtml(cfg.config_id) + '\')">' + (cfg.status === "生效中" ? "停用/回退" : "重新启用") + '</button>'
+              : '<span class="cell-muted">只读</span>') +
+          '</td>' +
         '</tr>';
       });
 
       html += '</tbody></table></div></div>';
       return html;
+    }
+
+    function toggleRuleStatus(cfgId) {
+      if (!hasPermission("all")) { showToast("权限不足"); return; }
+      const cfg = (appState.data.rule_configs || []).find(function(c) { return c.config_id === cfgId; });
+      if (!cfg) return;
+      cfg.status = cfg.status === "生效中" ? "已停用回退" : "生效中";
+      saveState();
+      renderCurrentModule();
+      showToast("规则 " + cfgId + " 状态已变更为：" + cfg.status);
+    }
+
+    function openNewProjectModal() {
+      const bodyHtml =
+        '<div class="form-row"><label>新甲方专案名称</label><input type="text" id="newProjName" value="兴业消金·华东M2新委外批次" /></div>' +
+        '<div class="form-row"><label>委托机构全称</label><input type="text" id="newProjOrg" value="兴业消费金融股份公司" /></div>' +
+        '<div class="form-row"><label>唯一性去重主键</label><input type="text" id="newProjPk" value="借据号 + 证件号后6位" /></div>' +
+        '<div class="form-row"><label>默认回款率核算口径</label>' +
+          '<select id="newProjCaliber">' +
+            '<option value="principal_ratio">实收回款 / 委案本金</option>' +
+            '<option value="total_amount_ratio">实收回款 / 委案总金额(含息费)</option>' +
+          '</select>' +
+        '</div>';
+      const footerHtml =
+        '<button class="btn" onclick="closeModal()">取消</button>' +
+        '<button class="btn btn-primary" onclick="submitNewProjectModal()">完成接入并注册专案</button>';
+      openModal("新项目接入向导", bodyHtml, footerHtml);
+    }
+
+    function submitNewProjectModal() {
+      const name = document.getElementById("newProjName").value.trim() || "新接入甲方专案";
+      const org = document.getElementById("newProjOrg").value.trim() || "委托机构";
+      const pk = document.getElementById("newProjPk").value.trim() || "合同号";
+      const calCode = document.getElementById("newProjCaliber").value;
+      const calName = calCode === "total_amount_ratio" ? "实收回款 / 委案总金额(含息费)" : "实收回款 / 委案本金";
+      const newId = "PRJ-NEW-" + String((appState.data.projects || []).length + 1).padStart(2, "0");
+
+      appState.data.projects.push({
+        project_id: newId,
+        project_name: name,
+        client_org: org,
+        batch_period: "2026-10",
+        primary_key_rule: pk,
+        caliber_code: calCode,
+        caliber_name: calName,
+        caliber_formula: "回款率 = 已对账实收 ÷ " + (calCode === "total_amount_ratio" ? "委案总额" : "委案本金") + " × 100%",
+        compliance_pack: "标准金融合规包 v1.0",
+        daily_case_cap: 45,
+        reconcile_window_days: 2,
+        manager: getCurrentRole().user_name || "张建华",
+        status: "执行中"
+      });
+      saveState();
+      closeModal();
+      initSelectors();
+      renderCurrentModule();
+      showToast("新甲方专案《" + name + "》已接入成功，顶部筛选与图表已同步加载！");
     }
 
     function openNewRuleModal() {
@@ -2879,50 +3595,63 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function exportCurrentViewCsv() {
-      if (appState.selectedRoleId === "collector_agent") {
-        showToast("权限拦截：一线坐席角色禁止批量导出全量业务明细 CSV");
+      if (appState.selectedRoleId === "collector_agent" || appState.selectedRoleId === "operator") {
+        showToast("权限拦截：当前一线角色禁止批量导出全量业务明细 CSV");
         return;
       }
-      const cases = (appState.data.cases || []).filter(matchesGlobalFilter);
-      const headers = ["案件编号", "合同编号", "所属专案", "债务人", "城市", "账龄", "逾期天数", "委案本金", "委案总额", "已对账实收", "待对账挂账", "准入状态", "承接坐席", "催收状态"];
-      const lines = [headers.join(",")];
-      cases.forEach(function(c) {
-        lines.push([
-          c.case_id,
-          c.contract_no,
-          c.project_name,
-          c.debtor_name,
-          c.city,
-          c.overdue_stage,
-          c.overdue_days,
-          c.principal_amount,
-          c.total_debt_amount,
-          c.repaid_amount,
-          c.pending_reconcile_amount,
-          c.admission_status,
-          c.assigned_collector,
-          c.collection_status
-        ].join(","));
-      });
+      const d = appState.data || {};
+      const lines = [];
+      let rowCount = 0;
+
+      if (isCollectionMode()) {
+        const cases = (d.cases || []).filter(matchesGlobalFilter);
+        const headers = ["案件编号", "合同编号", "所属专案", "债务人", "城市", "账龄", "逾期天数", "委案本金", "委案总额", "已对账实收", "待对账挂账", "准入状态", "承接坐席", "催收状态"];
+        lines.push(headers.map(csvEscape).join(","));
+        cases.forEach(function(c) {
+          lines.push([
+            c.case_id, c.contract_no, c.project_name, c.debtor_name, c.city,
+            c.overdue_stage, c.overdue_days, c.principal_amount, c.total_debt_amount,
+            c.repaid_amount, c.pending_reconcile_amount, c.admission_status,
+            c.assigned_collector, c.collection_status
+          ].map(csvEscape).join(","));
+        });
+        rowCount = cases.length;
+      } else {
+        const recs = (d.records || []).filter(matchesGlobalFilter);
+        const cols = (d.ui_schema && d.ui_schema.columns) || [];
+        lines.push(cols.map(function(col) { return csvEscape(col.label); }).join(","));
+        recs.forEach(function(r) {
+          lines.push(cols.map(function(col) { return csvEscape(r[col.key]); }).join(","));
+        });
+        rowCount = recs.length;
+      }
+
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "数据中心业务明细导出_" + appState.selectedProjectId + ".csv";
+      link.download = ((d.meta && d.meta.client_name) || "业务") + "_明细导出_" + appState.selectedProjectId + ".csv";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast("已导出 " + cases.length + " 条业务明细记录至 CSV 文件");
+      showToast("已导出 " + rowCount + " 条业务明细记录至 CSV 文件");
     }
 
     function resetDemoState() {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(getStorageKey());
       appState.data = cloneDeep(window.__DEMO_SEED_DATA__ || {});
+      syncDerivedMetrics();
       appState.selectedProjectId = "ALL";
       appState.selectedRoleId = "admin";
       appState.searchKeyword = "";
-      document.getElementById("globalSearchInput").value = "";
+      appState.overviewPage = 1;
+      appState.assignmentPage = 1;
+      appState.genericPage = 1;
+      appState.historyQueryInput = "";
+      appState.historyQueryResult = "";
+      const si = document.getElementById("globalSearchInput");
+      if (si) si.value = "";
       initSelectors();
       renderCurrentModule();
       showToast("已恢复系统初始业务种子数据！");
@@ -2940,7 +3669,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 """
 
 
-def scaffold_demo(client_name: str, industry: str, rows: int, output_dir: Path) -> Dict[str, Any]:
+def scaffold_demo(
+    client_name: str,
+    industry: str,
+    rows: int,
+    output_dir: Path,
+    prd_info: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
     """生成完整的纯业务 Web Demo 目录产物（index.html + demo_data.js + seed_data.json）"""
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2954,9 +3689,9 @@ def scaffold_demo(client_name: str, industry: str, rows: int, output_dir: Path) 
     ]:
         legacy_path = output_dir / legacy_file
         if legacy_path.exists():
-          legacy_path.unlink()
+            legacy_path.unlink()
 
-    payload = generate_dataset(client_name=client_name, industry=industry, rows=rows)
+    payload = generate_dataset(client_name=client_name, industry=industry, rows=rows, prd_info=prd_info)
     json_path = output_dir / "seed_data.json"
     js_path = output_dir / "demo_data.js"
     write_outputs(payload, json_path=json_path, js_path=js_path)
@@ -2969,22 +3704,23 @@ def scaffold_demo(client_name: str, industry: str, rows: int, output_dir: Path) 
     index_path = output_dir / "index.html"
     index_path.write_text(html_content, encoding="utf-8")
 
+    row_count = len(payload.get("cases") or payload.get("records") or [])
     return {
         "index_html": str(index_path),
         "demo_data_js": str(js_path),
         "seed_data_json": str(json_path),
-        "record_count": len(payload.get("cases", [])),
+        "record_count": row_count,
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成清爽浅色 SaaS 风格的纯业务客户 Web Demo (v3.0.0)")
-    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动提取客户名与行业模板）")
+    parser = argparse.ArgumentParser(description="生成清爽浅色 SaaS 风格的纯业务客户 Web Demo (v3.1.0)")
+    parser.add_argument("--prd", default="", help="可选：需求说明书文档路径（自动提取客户名、行业模型与业务模块）")
     parser.add_argument("--client", default="", help="客户名称，例如：测试企业（若传入 --prd 可自动识别）")
     parser.add_argument(
         "--industry",
         default="",
-        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming"],
+        choices=["", "collection-datacenter", "ecommerce", "cloud-finops", "gaming", "custom-prd"],
         help="所属行业模板",
     )
     parser.add_argument("--rows", type=int, default=40, help="核心业务记录条数（默认 40）")
@@ -2993,6 +3729,7 @@ def main() -> None:
     args = parser.parse_args()
     client_name = args.client.strip()
     industry = args.industry.strip()
+    prd_info: Dict[str, Any] | None = None
 
     if args.prd:
         prd_info = parse_prd_document(Path(args.prd))
@@ -3012,8 +3749,9 @@ def main() -> None:
         industry=industry,
         rows=args.rows,
         output_dir=out_dir,
+        prd_info=prd_info,
     )
-    print(f"[OK] 纯业务客户 Web Demo 已生成：{result['index_html']}（客户：{client_name}，行业：{industry}，含 {result['record_count']} 条关联案件记录）")
+    print(f"[OK] 纯业务客户 Web Demo 已生成：{result['index_html']}（客户：{client_name}，行业：{industry}，含 {result['record_count']} 条业务记录）")
 
 
 if __name__ == "__main__":
