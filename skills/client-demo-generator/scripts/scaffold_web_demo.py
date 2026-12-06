@@ -1044,8 +1044,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     @media (max-width: 640px) {
+      .main-workspace, .card, .kpi-card {
+        min-width: 0;
+        max-width: 100%;
+      }
       .workspace-body {
         padding: 14px 12px 28px;
+      }
+      .topbar-right {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      .card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .segmented {
+        max-width: 100%;
+        overflow-x: auto;
       }
       .kpi-grid, .collector-grid, .kv-grid {
         grid-template-columns: 1fr;
