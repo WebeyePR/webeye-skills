@@ -206,6 +206,28 @@ class TestClientDemoGeneratorV3(unittest.TestCase):
             failed_items = [r for r in results if not r["passed"]]
             self.assertTrue(passed, f"电商 Demo 审计未通过项: {failed_items}")
 
+    def test_audit_blocks_duplicate_js_functions_and_hardcoded_indigo(self) -> None:
+        """验证 v5.1 门禁能够拦截重复 JS 函数定义与图表硬编码 #4F46E5"""
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "dup-fn-demo"
+            scaffold_demo(
+                client_name="测试云企业",
+                industry="cloud-finops",
+                rows=22,
+                output_dir=out_dir,
+            )
+            index_path = out_dir / "index.html"
+            original = index_path.read_text(encoding="utf-8")
+            patched = original.replace(
+                "function renderSvgSparkline(",
+                "function showToast() {}\nfunction renderSvgSparkline(",
+            )
+            index_path.write_text(patched, encoding="utf-8")
+            passed, results = audit_demo_directory(out_dir)
+            self.assertFalse(passed)
+            dup_check = next(r for r in results if "JS 零重复定义" in r["check"])
+            self.assertFalse(dup_check["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

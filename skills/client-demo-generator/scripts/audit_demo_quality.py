@@ -182,6 +182,12 @@ if ("${industry}" === "collection-datacenter") {
   if (typeof queueAfter !== "string" || queueAfter.length === 0) {
     throw new Error("待办队列渲染异常");
   }
+  appState.searchKeyword = "__NO_MATCH_999__";
+  const emptyOverview = renderOverviewModule();
+  appState.searchKeyword = "";
+  if (!emptyOverview.includes("empty-state")) {
+    throw new Error("总览视图在空搜索状态下缺失 empty-state 空状态引导");
+  }
 } else {
   const htmlGen = renderGenericIndustryModule();
   const svgCount = htmlGen.split("<svg").length - 1;
@@ -194,6 +200,23 @@ if ("${industry}" === "collection-datacenter") {
     if (thCount > 7) {
       throw new Error("通用行业主表列数超过 7 列上限 (当前: " + thCount + " 列)");
     }
+  }
+  appState.activeModule = "reconcile";
+  const htmlRecon = renderGenericIndustryModule();
+  if (!htmlRecon.includes("<svg")) {
+    throw new Error("通用行业对账视图缺失差异分布图表");
+  }
+  appState.activeModule = "rules";
+  const htmlRules = renderGenericIndustryModule();
+  if (!htmlRules.includes("openGenericProjectRuleDrawer")) {
+    throw new Error("通用行业规则视图缺失规则详情抽屉交互");
+  }
+  appState.activeModule = "overview";
+  appState.searchKeyword = "__NO_MATCH_999__";
+  const emptyGen = renderGenericIndustryModule();
+  appState.searchKeyword = "";
+  if (!emptyGen.includes("empty-state")) {
+    throw new Error("通用行业在空搜索状态下缺失 empty-state 空状态引导");
   }
   const target = appState.data.records.find(r => String(r.status).indexOf("已") !== 0);
   if (target) {
@@ -414,7 +437,21 @@ def audit_demo_directory(demo_dir: Path) -> Tuple[bool, List[Dict[str, Any]]]:
         else f"存在 transition: all ({has_transition_all})、缺失 prefers-reduced-motion ({not has_reduced_motion}) 或存在 <13px 字号 ({small_font_hits})",
     )
 
-    # 8. Node.js 沙箱运行时真联动探针
+    # 8. JS 重复函数与 SVG 主题色一致性校验 (v5.1)
+    scripts = re.findall(r"<script(?:\s+[^>]*)?>(.*?)</script>", html_text, flags=re.DOTALL | re.IGNORECASE)
+    inline_js = "\n".join(s for s in scripts if s.strip())
+    fn_names = re.findall(r"^\s*function\s+([a-zA-Z0-9_]+)\s*\(", inline_js, flags=re.MULTILINE)
+    dup_fns = sorted({fn for fn in fn_names if fn_names.count(fn) > 1})
+    hardcoded_indigo_in_js = "#4F46E5" in inline_js.upper()
+    record(
+        "JS 零重复定义与图表主题色动态一致校验",
+        (len(dup_fns) == 0) and (not hardcoded_indigo_in_js),
+        "无重复 JS 函数定义且图表全量动态跟随 --primary 行业主题色"
+        if ((len(dup_fns) == 0) and (not hardcoded_indigo_in_js))
+        else f"存在重复函数 ({dup_fns}) 或脚本仍硬编码 #4F46E5 ({hardcoded_indigo_in_js})",
+    )
+
+    # 9. Node.js 沙箱运行时真联动探针
     rt_ok, rt_msg = _check_runtime_linkage(html_text, js_path, industry)
     record("前端状态机真联动运行时探针", rt_ok, rt_msg)
 
