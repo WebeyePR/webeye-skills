@@ -36,10 +36,10 @@
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
   
-  /* 主品牌色 (克制的企业靛蓝) */
-  --primary: #4F46E5;
-  --primary-hover: #4338CA;
-  --primary-light: #EEF2FF;
+  /* 主品牌色 (按行业动态注入：金融深海靛 #1E40AF / 电商钴蓝 #4F46E5 / 云FinOps青蓝 #0284C7 / 游戏紫 #7C3AED) */
+  --primary: #1E40AF;
+  --primary-hover: #1E3A8A;
+  --primary-light: #EFF6FF;
   
   /* 语义状态色 (严格按业务含义着色) */
   --success: #16A34A;

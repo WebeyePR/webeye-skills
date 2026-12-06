@@ -2,7 +2,7 @@
 name: client-demo-generator
 description: >
   面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。
-version: 4.0.0
+version: 4.1.0
 author: Webeye CSBU Team
 license: MIT
 alwaysActive: false
@@ -30,7 +30,7 @@ category: 业务自动化
    - **全模块原生 SVG 可视化**：每个核心视图（总览及子模块）均标配 **2+ 个可点击联动的原生零依赖 SVG 图表**（圆环图 Donut、横向对比柱图 Bar、转化漏斗 Funnel、微趋势线 Sparkline），支持点击图表扇区/柱条直接过滤下方数据。
    - **主表严格控制在 5–7 列**：主表格单行截断（`white-space: nowrap` + ellipsis），次要长字段与完整明细统一收敛到右侧滑出 **Drawer 抽屉**中展示。
 4. **🎨 坚持清爽现代浅色生产力美学与 CSS 洁癖 (Clean Light SaaS UI)**：
-   - 遵循 [`references/clean-ui-design-system.md`](./references/clean-ui-design-system.md) 与 `gemini-frontend-design` 纪律：正文严格 **3 级字号体系**（`18px` / `14px` / `13px`），严禁 `transition: all`，必须声明 `@media (prefers-reduced-motion: reduce)`；切换/筛选使用 **Segmented Control 分段控件**而非一排按钮墙；Drawer 内部严禁 `card-in-card` 套娃。
+   - 遵循 [`references/clean-ui-design-system.md`](./references/clean-ui-design-system.md) 与 `gemini-frontend-design` 纪律：正文严格 **3 级字号体系**（`18px` / `14px` / `13px`，零 `< 13px` 字号），按行业注入差异化主题色（`--primary`），严禁 `transition: all`，必须声明 `@media (prefers-reduced-motion: reduce)` 与移动端 `390×844` 响应适配；切换/筛选使用 **Segmented Control 分段控件**而非一排按钮墙；Drawer 内部严禁 `card-in-card` 套娃。
 5. **🔗 真实业务数据联动与状态机闭环**：
    - 所有业务模块共享同一个内存状态树 (`STATE`) 与带版本自愈的 `localStorage` 持久化。
    - 搜索过滤、项目切换、字段映射确认、分案 A/B 模拟重算、合规人工复核、对账差异核销、指标口径切换及 CSV 导出必须 **100% 真实可用且跨模块实时联动**。
@@ -77,7 +77,7 @@ python3 skills/client-demo-generator/scripts/audit_demo_quality.py <目标输出
 1. **零噪音门禁 (Zero-Noise Gate)**：扫描 `index.html` 与 `seed_data.json`，一旦发现 `WF01`、`WF02A`、`AC13`、`Q01`、`路演剧本`、`话术`、`商业代价转译` 等文档代号或自嗨词汇，立即报错拦截。
 2. **语法与函数绑定门禁 (JS & Handler Gate)**：使用 `node --check` 校验内联 JS 语法零错误，并静态扫描所有 `onclick`/`onchange`/`oninput` 绑定的函数名，确保 100% 真实定义。
 3. **Node.js 沙箱运行时真联动探针**：实际在 Node VM 沙箱中加载 `demo_data.js` 与前端逻辑，真实执行入库、合规、对账或通用单据核验操作，校验跨表状态联动、至少 2 个 SVG 图表渲染、主表列数 `<= 7` 及分页组件。
-4. **CSS 动效洁癖门禁**：校验 `<style>` 中严禁出现 `transition: all`，且必须包含 `@media (prefers-reduced-motion: reduce)` 无障碍降级。
+4. **CSS 动效与字号洁癖门禁**：校验 `<style>` 与内联样式中严禁出现 `transition: all` 或 `< 13px` 过小字号，且必须包含 `@media (prefers-reduced-motion: reduce)` 无障碍降级与行业主题色 CSS 变量。
 
 ### Step 5: 启动本地服务预览或容器部署 (`check_and_serve.sh`)
 ```bash
