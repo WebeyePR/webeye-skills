@@ -58,6 +58,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       --radius-sm: 6px;
       --radius-md: 10px;
       --radius-lg: 12px;
+      --text-heading: 18px;
+      --text-body: 14px;
+      --text-sm: 13px;
       --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
@@ -73,7 +76,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       background-color: var(--bg);
       color: var(--text-main);
-      font-size: 13.5px;
+      font-size: var(--text-body);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
@@ -132,21 +135,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       font-size: 15px;
       font-weight: 700;
       color: var(--text-main);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
     }
 
     .brand-sub {
-      font-size: 11.5px;
+      font-size: var(--text-sm);
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .nav-section-label {
-      padding: 16px 18px 6px;
-      font-size: 11px;
+      padding: 16px 18px 8px;
+      font-size: var(--text-sm);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       color: var(--text-muted);
     }
 
@@ -168,11 +169,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: transparent;
       border-radius: var(--radius-sm);
       color: var(--text-secondary);
-      font-size: 13.5px;
+      font-size: var(--text-body);
       font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: all 0.15s ease;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .nav-item:hover {
@@ -193,48 +194,138 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .nav-badge {
-      font-size: 11px;
+      font-size: var(--text-sm);
       font-weight: 600;
-      padding: 1px 7px;
-      border-radius: 999px;
-      background: var(--surface-hover);
-      color: var(--text-secondary);
+      color: var(--text-muted);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .nav-item.active .nav-badge {
-      background: #E0E7FF;
       color: var(--primary);
     }
 
     .nav-badge.warn {
-      background: var(--warning-bg);
       color: var(--warning);
     }
 
     .sidebar-footer {
-      padding: 14px 16px;
+      padding: 12px 14px;
       border-top: 1px solid var(--border);
-      background: var(--surface-subtle);
-      font-size: 12px;
-      color: var(--text-secondary);
+      background: var(--surface);
+      position: relative;
     }
 
-    .role-pill-box {
+    .account-trigger {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .role-pill-label {
-      font-size: 11px;
-      color: var(--text-muted);
+    .account-trigger:hover {
+      background: var(--surface-hover);
+      border-color: var(--border);
+    }
+
+    .account-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: var(--text-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .account-meta {
+      min-width: 0;
+      flex: 1;
     }
 
     .role-pill-current {
+      display: block;
+      font-size: var(--text-sm);
       font-weight: 600;
       color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .role-pill-label {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .account-popover {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 68px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      padding: 10px;
+      z-index: 40;
+      display: none;
+    }
+
+    .account-popover.open {
+      display: block;
+    }
+
+    .account-popover-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 8px 8px;
+    }
+
+    .account-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .account-option:hover {
+      background: var(--surface-hover);
+    }
+
+    .account-option.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .account-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 0;
     }
 
     /* 右侧主工作区 */
@@ -267,10 +358,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .page-heading {
-      font-size: 15px;
+      font-size: var(--text-heading);
       font-weight: 700;
       color: var(--text-main);
       white-space: nowrap;
+      letter-spacing: -0.02em;
     }
 
     .control-group {
@@ -280,23 +372,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .control-label {
-      font-size: 12px;
+      font-size: var(--text-sm);
       color: var(--text-secondary);
       font-weight: 500;
       white-space: nowrap;
     }
 
     .select-input, .text-input {
-      height: 32px;
+      height: 34px;
       padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface);
       color: var(--text-main);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       outline: none;
-      max-width: 210px;
-      transition: border-color 0.15s ease;
+      max-width: 220px;
+      transition: border-color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .select-input:focus, .text-input:focus {
@@ -331,7 +423,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-main);
-      transition: all 0.15s ease;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
       white-space: nowrap;
     }
 
@@ -435,7 +527,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .kpi-label {
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       color: var(--text-secondary);
       font-weight: 500;
       display: flex;
@@ -444,7 +536,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .kpi-value {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--text-main);
       margin: 8px 0 6px;
@@ -452,7 +544,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .kpi-sub {
-      font-size: 12px;
+      font-size: var(--text-sm);
       color: var(--text-muted);
       display: flex;
       align-items: center;
@@ -487,13 +579,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .card-title {
-      font-size: 14.5px;
+      font-size: var(--text-body);
       font-weight: 600;
       color: var(--text-main);
     }
 
     .card-subtitle {
-      font-size: 12px;
+      font-size: var(--text-sm);
       color: var(--text-muted);
     }
 
@@ -523,11 +615,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: transparent;
       padding: 7px 15px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: var(--text-sm);
       font-weight: 500;
       color: var(--text-secondary);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .subtab-btn.active {
@@ -537,53 +629,57 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       box-shadow: var(--shadow-xs);
     }
 
-    /* 过滤胶囊栏 */
+    /* 连通式分段控制器 (Segmented Control，替代独立边框按钮墙) */
     .filter-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
-    .chip-group {
-      display: flex;
+    .chip-group, .segmented {
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      background: #EEF2F6;
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
       flex-wrap: wrap;
     }
 
-    .filter-chip {
-      border: 1px solid var(--border);
-      background: var(--surface);
+    .filter-chip, .segmented-btn {
+      border: none;
+      background: transparent;
       color: var(--text-secondary);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: var(--text-sm);
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
     }
 
-    .filter-chip:hover {
-      background: var(--surface-hover);
+    .filter-chip:hover, .segmented-btn:hover {
       color: var(--text-main);
     }
 
-    .filter-chip.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #FFFFFF;
+    .filter-chip.active, .segmented-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
     }
 
-    /* 语义状态标签 */
+    /* 语义状态标签（仅限数据表状态列使用） */
     .badge {
       display: inline-flex;
       align-items: center;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 11.5px;
+      font-size: var(--text-sm);
       font-weight: 600;
       white-space: nowrap;
     }
@@ -612,7 +708,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--surface-subtle);
       color: var(--text-secondary);
       font-weight: 600;
-      font-size: 12px;
+      font-size: var(--text-sm);
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
@@ -631,7 +727,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .cell-muted {
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: var(--text-sm);
     }
 
     .highlight-risk {
@@ -752,12 +848,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     .kv-item-label {
-      font-size: 11.5px;
+      font-size: var(--text-sm);
       color: var(--text-muted);
     }
 
     .kv-item-val {
-      font-size: 13.5px;
+      font-size: var(--text-body);
       font-weight: 600;
       color: var(--text-main);
       margin-top: 2px;
@@ -795,7 +891,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .form-row label {
       display: block;
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       font-weight: 600;
       color: var(--text-secondary);
       margin-bottom: 5px;
@@ -845,7 +941,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 12px 18px;
       border-top: 1px solid var(--border);
       background: var(--surface-subtle);
-      font-size: 12.5px;
+      font-size: var(--text-sm);
       color: var(--text-secondary);
       flex-wrap: wrap;
       gap: 10px;
@@ -887,16 +983,58 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       color: var(--text-muted);
     }
 
+    /* 抽屉无边框分段区块（零 card-in-card 嵌套） */
+    .drawer-section {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .drawer-section-title {
+      font-size: var(--text-body);
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-top-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .table-cell-ellipsis {
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
     @media (max-width: 1100px) {
       .app-shell {
         grid-template-columns: 1fr;
       }
       .sidebar {
         position: fixed;
-        left: -240px;
+        left: -250px;
         top: 0;
-        width: 220px;
-        transition: left 0.2s ease;
+        width: 236px;
+        transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         box-shadow: var(--shadow-lg);
       }
       .sidebar.mobile-open {
@@ -908,7 +1046,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       .kpi-grid, .collector-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .grid-2, .source-compare-box {
+      .grid-2, .chart-grid-2, .source-compare-box {
         grid-template-columns: 1fr;
       }
     }
@@ -923,32 +1061,36 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="brand-icon" id="brandIcon">业</div>
           <div>
             <div class="brand-title" id="brandTitle">__SYSTEM_TITLE__</div>
-            <div class="brand-sub" id="brandSub">智能业务工作台 v3.1</div>
+            <div class="brand-sub" id="brandSub">智能业务工作台</div>
           </div>
         </div>
       </div>
 
-      <div class="nav-section-label">核心业务模块</div>
+      <div class="nav-section-label">业务工作台</div>
       <ul class="nav-list" id="sidebarNav"></ul>
 
+      <!-- 真实系统式左下角用户账号区（角色切换与工作区重置收拢于弹出菜单） -->
       <div class="sidebar-footer">
-        <div class="role-pill-box">
-          <span class="role-pill-label">当前登录角色与操作范围</span>
-          <span class="role-pill-current" id="sidebarRoleName">系统管理员</span>
-          <span class="cell-muted" id="sidebarRoleDesc">加载中...</span>
-        </div>
+        <div class="account-popover" id="accountPopover"></div>
+        <button class="account-trigger" onclick="toggleAccountPopover(event)">
+          <div class="account-avatar" id="accountAvatar">管</div>
+          <div class="account-meta">
+            <span class="role-pill-current" id="sidebarRoleName">张建华</span>
+            <span class="role-pill-label" id="sidebarRoleDesc">数据中心管理员</span>
+          </div>
+          <span style="color:var(--text-muted);font-size:13px">⌄</span>
+        </button>
       </div>
     </aside>
 
     <!-- 右侧主工作区 -->
     <div class="main-area">
-      <!-- 顶部全局工具栏 -->
+      <!-- 极简单行顶部工具栏 -->
       <header class="topbar">
         <div class="topbar-left">
           <button class="btn btn-xs mobile-menu-btn" onclick="toggleMobileSidebar()">☰ 菜单</button>
           <h1 class="page-heading" id="currentModuleTitle">工作台总览</h1>
           <div class="control-group">
-            <span class="control-label">业务条线/项目：</span>
             <select id="globalProjectSelect" class="select-input" onchange="handleProjectChange(this.value)">
               <option value="ALL">全部获准项目</option>
             </select>
@@ -958,28 +1100,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               type="text"
               id="globalSearchInput"
               class="text-input search-input"
-              placeholder="搜索业务编号 / 名称 / 负责人..."
+              placeholder="搜索单号 / 名称 / 负责人..."
               oninput="handleSearchChange(this.value)"
             />
           </div>
         </div>
 
         <div class="topbar-right">
-          <div class="control-group">
-            <span class="control-label">角色视角：</span>
-            <select id="globalRoleSelect" class="select-input" onchange="handleRoleChange(this.value)"></select>
-          </div>
-          <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()">⬇ 导出当前明细 CSV</button>
-          <button class="btn" onclick="resetDemoState()">↺ 重置演示数据</button>
+          <button class="btn" id="exportCsvBtn" onclick="exportCurrentViewCsv()">⬇ 导出明细 CSV</button>
         </div>
       </header>
 
-      <!-- 主内容渲染容器 -->
+      <!-- 主内容渲染容器（直接进入业务画布） -->
       <main class="workspace-body">
-        <!-- 当前项目口径与角色权限上下文说明条 -->
-        <div class="context-strip" id="projectContextStrip"></div>
-
-        <!-- 动态业务视图挂载点 -->
         <div id="moduleViewport"></div>
       </main>
     </div>
@@ -1295,6 +1428,130 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return svg;
     }
 
+    // 原生 SVG 环形占比图 (Donut Chart，支持扇区点击联动过滤)
+    function renderSvgDonutChart(segments, centerValue, centerLabel, clickFnName) {
+      const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
+      if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
+      const size = 190, cx = 95, cy = 95, r = 68, strokeW = 24;
+      const circumference = 2 * Math.PI * r;
+      let offset = 0;
+
+      let svg = '<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">' +
+        '<svg viewBox="0 0 ' + size + ' ' + size + '" style="width:180px;height:180px;flex-shrink:0">' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#F1F5F9" stroke-width="' + strokeW + '" />';
+
+      segments.forEach(function(seg) {
+        const val = Number(seg.value || 0);
+        if (val <= 0) return;
+        const dash = (val / total) * circumference;
+        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || "#4F46E5") + '" stroke-width="' + strokeW + '"' +
+          ' stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '"' +
+          ' stroke-dashoffset="-' + offset.toFixed(2) + '"' +
+          ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' + clickAttr + '>' +
+          '<title>' + escapeHtml(seg.label) + ': ' + val + ' (' + ((val / total) * 100).toFixed(1) + '%)</title></circle>';
+        offset += dash;
+      });
+
+      svg += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A" class="num">' + escapeHtml(centerValue) + '</text>' +
+             '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="11" fill="#64748B">' + escapeHtml(centerLabel) + '</text>' +
+             '</svg>';
+
+      svg += '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:8px">';
+      segments.forEach(function(seg) {
+        const pct = ((Number(seg.value || 0) / total) * 100).toFixed(1);
+        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : ' style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px"';
+        svg += '<div' + clickAttr + '>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span style="width:10px;height:10px;border-radius:3px;background:' + (seg.color || "#4F46E5") + ';flex-shrink:0"></span>' +
+            '<span style="font-size:13px;color:var(--text-main)">' + escapeHtml(seg.label) + '</span>' +
+          '</div>' +
+          '<span class="num" style="font-size:13px;font-weight:600;color:var(--text-secondary)">' + seg.value + ' (' + pct + '%)</span>' +
+        '</div>';
+      });
+      svg += '</div></div>';
+      return svg;
+    }
+
+    // 原生 SVG 横向条形图（支持警戒阈值虚线与点击下钻）
+    function renderSvgHorizontalBarChart(items, thresholdVal, unitLabel, clickFnName) {
+      if (!items || items.length === 0) return '<div class="cell-muted">暂无条形图数据</div>';
+      const rowH = 34, padL = 112, padR = 54, padT = 16, padB = 18;
+      const w = 580, h = padT + padB + items.length * rowH;
+      const plotW = w - padL - padR;
+      let maxV = thresholdVal ? Number(thresholdVal) : 0;
+      items.forEach(function(it) { maxV = Math.max(maxV, Number(it.value || 0)); });
+      if (maxV <= 0) maxV = 10;
+      maxV = maxV * 1.15;
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
+      items.forEach(function(it, idx) {
+        const y = padT + idx * rowH;
+        const val = Number(it.value || 0);
+        const bw = Math.max(4, (val / maxV) * plotW);
+        const barColor = it.color || (thresholdVal && val > thresholdVal ? "#DC2626" : "#4F46E5");
+        const clickAttr = clickFnName && it.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
+        svg += '<g' + clickAttr + '>' +
+          '<text x="' + (padL - 10) + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(it.label) + '</text>' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="4" fill="#F1F5F9" />' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="18" rx="4" fill="' + barColor + '">' +
+            '<title>' + escapeHtml(it.label) + ': ' + val + (unitLabel || "") + '</title></rect>' +
+          '<text x="' + (padL + bw + 8).toFixed(1) + '" y="' + (y + 17) + '" font-size="12" font-weight="600" fill="#0F172A">' + val + (unitLabel || "") + '</text>' +
+        '</g>';
+      });
+      if (thresholdVal && thresholdVal > 0) {
+        const tx = padL + (thresholdVal / maxV) * plotW;
+        svg += '<line x1="' + tx.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (h - padB) + '" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />' +
+               '<text x="' + tx.toFixed(1) + '" y="' + (padT - 6) + '" text-anchor="middle" font-size="10.5" fill="#D97706" font-weight="600">上限 ' + thresholdVal + (unitLabel || "") + '</text>';
+      }
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 原生 SVG 转化漏斗图
+    function renderSvgFunnelChart(steps, clickFnName) {
+      if (!steps || steps.length === 0) return "";
+      const maxVal = Math.max.apply(null, steps.map(function(s) { return Number(s.value || 0); })) || 1;
+      const w = 520, rowH = 34, padL = 104, padR = 64, padT = 10;
+      const h = padT + steps.length * rowH + 8;
+      const plotW = w - padL - padR;
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
+      steps.forEach(function(st, idx) {
+        const y = padT + idx * rowH;
+        const val = Number(st.value || 0);
+        const ratio = val / maxVal;
+        const bw = Math.max(12, ratio * plotW);
+        const x = padL + (plotW - bw) / 2;
+        const clickAttr = clickFnName && st.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
+        svg += '<g' + clickAttr + '>' +
+          '<text x="' + (padL - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(st.label) + '</text>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || "#4F46E5") + '">' +
+            '<title>' + escapeHtml(st.label) + ': ' + val + '</title></rect>' +
+          '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + (ratio * 100).toFixed(1) + '%)</text>' +
+        '</g>';
+      });
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 原生 SVG 迷你趋势线 (KPI Sparkline)
+    function renderSvgSparkline(values, color) {
+      if (!values || values.length < 2) return "";
+      const w = 78, h = 28, pad = 3;
+      const minV = Math.min.apply(null, values);
+      const maxV = Math.max.apply(null, values);
+      const span = Math.max(1, maxV - minV);
+      const pts = values.map(function(v, i) {
+        const x = pad + (i * (w - pad * 2)) / (values.length - 1);
+        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:78px;height:28px;flex-shrink:0">' +
+        '<polyline fill="none" stroke="' + (color || "#4F46E5") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
+      '</svg>';
+    }
+
     // 通用原生 SVG 折线趋势图
     function renderSvgLineChart(points, titleText) {
       if (!points || points.length === 0) return '<div class="cell-muted">暂无月度趋势数据</div>';
@@ -1336,6 +1593,130 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
       svg += '</svg></div>';
       return svg;
+    }
+
+    // 原生 SVG 环形占比图 (Donut Chart，支持扇区点击联动过滤)
+    function renderSvgDonutChart(segments, centerValue, centerLabel, clickFnName) {
+      const total = segments.reduce(function(acc, s) { return acc + Number(s.value || 0); }, 0);
+      if (total <= 0) return '<div class="cell-muted">暂无分布数据</div>';
+      const size = 190, cx = 95, cy = 95, r = 68, strokeW = 24;
+      const circumference = 2 * Math.PI * r;
+      let offset = 0;
+
+      let svg = '<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">' +
+        '<svg viewBox="0 0 ' + size + ' ' + size + '" style="width:180px;height:180px;flex-shrink:0">' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#F1F5F9" stroke-width="' + strokeW + '" />';
+
+      segments.forEach(function(seg) {
+        const val = Number(seg.value || 0);
+        if (val <= 0) return;
+        const dash = (val / total) * circumference;
+        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : '';
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + (seg.color || "#4F46E5") + '" stroke-width="' + strokeW + '"' +
+          ' stroke-dasharray="' + dash.toFixed(2) + ' ' + circumference.toFixed(2) + '"' +
+          ' stroke-dashoffset="-' + offset.toFixed(2) + '"' +
+          ' transform="rotate(-90 ' + cx + ' ' + cy + ')"' + clickAttr + '>' +
+          '<title>' + escapeHtml(seg.label) + ': ' + val + ' (' + ((val / total) * 100).toFixed(1) + '%)</title></circle>';
+        offset += dash;
+      });
+
+      svg += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#0F172A" class="num">' + escapeHtml(centerValue) + '</text>' +
+             '<text x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle" font-size="11" fill="#64748B">' + escapeHtml(centerLabel) + '</text>' +
+             '</svg>';
+
+      svg += '<div style="flex:1;min-width:150px;display:flex;flex-direction:column;gap:8px">';
+      segments.forEach(function(seg) {
+        const pct = ((Number(seg.value || 0) / total) * 100).toFixed(1);
+        const clickAttr = clickFnName && seg.filterKey ? ' style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:6px" onclick="' + clickFnName + '(\'' + escapeHtml(seg.filterKey) + '\')"' : ' style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px"';
+        svg += '<div' + clickAttr + '>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span style="width:10px;height:10px;border-radius:3px;background:' + (seg.color || "#4F46E5") + ';flex-shrink:0"></span>' +
+            '<span style="font-size:13px;color:var(--text-main)">' + escapeHtml(seg.label) + '</span>' +
+          '</div>' +
+          '<span class="num" style="font-size:13px;font-weight:600;color:var(--text-secondary)">' + seg.value + ' (' + pct + '%)</span>' +
+        '</div>';
+      });
+      svg += '</div></div>';
+      return svg;
+    }
+
+    // 原生 SVG 横向条形图（支持警戒阈值虚线与点击下钻）
+    function renderSvgHorizontalBarChart(items, thresholdVal, unitLabel, clickFnName) {
+      if (!items || items.length === 0) return '<div class="cell-muted">暂无条形图数据</div>';
+      const rowH = 34, padL = 112, padR = 54, padT = 16, padB = 18;
+      const w = 580, h = padT + padB + items.length * rowH;
+      const plotW = w - padL - padR;
+      let maxV = thresholdVal ? Number(thresholdVal) : 0;
+      items.forEach(function(it) { maxV = Math.max(maxV, Number(it.value || 0)); });
+      if (maxV <= 0) maxV = 10;
+      maxV = maxV * 1.15;
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
+      items.forEach(function(it, idx) {
+        const y = padT + idx * rowH;
+        const val = Number(it.value || 0);
+        const bw = Math.max(4, (val / maxV) * plotW);
+        const barColor = it.color || (thresholdVal && val > thresholdVal ? "#DC2626" : "#4F46E5");
+        const clickAttr = clickFnName && it.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(it.filterKey) + '\')"' : '';
+        svg += '<g' + clickAttr + '>' +
+          '<text x="' + (padL - 10) + '" y="' + (y + 17) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(it.label) + '</text>' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + plotW + '" height="18" rx="4" fill="#F1F5F9" />' +
+          '<rect x="' + padL + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="18" rx="4" fill="' + barColor + '">' +
+            '<title>' + escapeHtml(it.label) + ': ' + val + (unitLabel || "") + '</title></rect>' +
+          '<text x="' + (padL + bw + 8).toFixed(1) + '" y="' + (y + 17) + '" font-size="12" font-weight="600" fill="#0F172A">' + val + (unitLabel || "") + '</text>' +
+        '</g>';
+      });
+      if (thresholdVal && thresholdVal > 0) {
+        const tx = padL + (thresholdVal / maxV) * plotW;
+        svg += '<line x1="' + tx.toFixed(1) + '" y1="' + (padT - 4) + '" x2="' + tx.toFixed(1) + '" y2="' + (h - padB) + '" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4 3" />' +
+               '<text x="' + tx.toFixed(1) + '" y="' + (padT - 6) + '" text-anchor="middle" font-size="10.5" fill="#D97706" font-weight="600">上限 ' + thresholdVal + (unitLabel || "") + '</text>';
+      }
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 原生 SVG 转化漏斗图
+    function renderSvgFunnelChart(steps, clickFnName) {
+      if (!steps || steps.length === 0) return "";
+      const maxVal = Math.max.apply(null, steps.map(function(s) { return Number(s.value || 0); })) || 1;
+      const w = 520, rowH = 34, padL = 104, padR = 64, padT = 10;
+      const h = padT + steps.length * rowH + 8;
+      const plotW = w - padL - padR;
+
+      let svg = '<div class="svg-chart-wrap"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;display:block">';
+      steps.forEach(function(st, idx) {
+        const y = padT + idx * rowH;
+        const val = Number(st.value || 0);
+        const ratio = val / maxVal;
+        const bw = Math.max(12, ratio * plotW);
+        const x = padL + (plotW - bw) / 2;
+        const clickAttr = clickFnName && st.filterKey ? ' style="cursor:pointer" onclick="' + clickFnName + '(\'' + escapeHtml(st.filterKey) + '\')"' : '';
+        svg += '<g' + clickAttr + '>' +
+          '<text x="' + (padL - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="12" fill="#334155" font-weight="500">' + escapeHtml(st.label) + '</text>' +
+          '<rect x="' + x.toFixed(1) + '" y="' + (y + 4) + '" width="' + bw.toFixed(1) + '" height="20" rx="5" fill="' + (st.color || "#4F46E5") + '">' +
+            '<title>' + escapeHtml(st.label) + ': ' + val + '</title></rect>' +
+          '<text x="' + (padL + plotW + 10) + '" y="' + (y + 18) + '" font-size="12" font-weight="600" fill="#0F172A">' + val.toLocaleString("zh-CN") + ' (' + (ratio * 100).toFixed(1) + '%)</text>' +
+        '</g>';
+      });
+      svg += '</svg></div>';
+      return svg;
+    }
+
+    // 原生 SVG 迷你趋势线 (KPI Sparkline)
+    function renderSvgSparkline(values, color) {
+      if (!values || values.length < 2) return "";
+      const w = 78, h = 28, pad = 3;
+      const minV = Math.min.apply(null, values);
+      const maxV = Math.max.apply(null, values);
+      const span = Math.max(1, maxV - minV);
+      const pts = values.map(function(v, i) {
+        const x = pad + (i * (w - pad * 2)) / (values.length - 1);
+        const y = h - pad - ((v - minV) / span) * (h - pad * 2);
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+      return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:78px;height:28px;flex-shrink:0">' +
+        '<polyline fill="none" stroke="' + (color || "#4F46E5") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts + '" />' +
+      '</svg>';
     }
 
     // 通用分页器组件
@@ -1395,11 +1776,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const searchInput = document.getElementById("globalSearchInput");
       if (brandTitle) brandTitle.textContent = meta.system_title || "业务数据工作台";
       if (brandIcon && meta.client_name) brandIcon.textContent = meta.client_name.charAt(0);
-      if (brandSub) brandSub.textContent = isCollectionMode() ? "一期数据中心工作台 v3.1" : "企业级智能工作台 v3.1";
+      if (brandSub) brandSub.textContent = isCollectionMode() ? "一期数据中心" : "企业级工作台";
       if (searchInput) {
         searchInput.placeholder = isCollectionMode()
-          ? "搜索案件号 / 债务人 / 合同号 / 坐席..."
-          : (schema.search_placeholder || "搜索单号 / 业务名称 / 负责人...");
+          ? "搜索案件号 / 债务人 / 坐席..."
+          : (schema.search_placeholder || "搜索单号 / 名称 / 负责人...");
       }
 
       // 动态渲染左侧导航栏
@@ -1424,23 +1805,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const projSelect = document.getElementById("globalProjectSelect");
       if (projSelect && d.projects) {
-        let html = '<option value="ALL">全部获准项目（' + d.projects.length + '个条线汇总）</option>';
+        let html = '<option value="ALL">全部项目（' + d.projects.length + '）</option>';
         d.projects.forEach(function(p) {
-          html += '<option value="' + escapeHtml(p.project_id) + '">' + escapeHtml(p.project_name) + '（' + escapeHtml(p.caliber_name || "标准口径") + '）</option>';
+          html += '<option value="' + escapeHtml(p.project_id) + '">' + escapeHtml(p.project_name) + '</option>';
         });
         projSelect.innerHTML = html;
         projSelect.value = appState.selectedProjectId;
       }
 
-      const roleSelect = document.getElementById("globalRoleSelect");
-      if (roleSelect && d.roles) {
-        let rHtml = "";
-        d.roles.forEach(function(r) {
-          rHtml += '<option value="' + escapeHtml(r.role_id) + '">' + escapeHtml(r.role_name) + '</option>';
-        });
-        roleSelect.innerHTML = rHtml;
-        roleSelect.value = appState.selectedRoleId;
-      }
+      renderAccountPopover();
+    }
+
+    function renderAccountPopover() {
+      const pop = document.getElementById("accountPopover");
+      const roles = (appState.data && appState.data.roles) || [];
+      if (!pop) return;
+      let html = '<div class="account-popover-title">切换工作岗位</div>';
+      roles.forEach(function(r) {
+        const activeCls = r.role_id === appState.selectedRoleId ? " active" : "";
+        html += '<button class="account-option' + activeCls + '" onclick="selectAccountRole(\'' + escapeHtml(r.role_id) + '\')">' +
+          escapeHtml(r.user_name || r.role_name) + ' · <span style="color:var(--text-muted)">' + escapeHtml(r.role_name) + '</span></button>';
+      });
+      html += '<div class="account-divider"></div>' +
+        '<button class="account-option" style="color:var(--danger)" onclick="resetDemoState()">↺ 恢复初始数据快照</button>';
+      pop.innerHTML = html;
+    }
+
+    function toggleAccountPopover(event) {
+      if (event) event.stopPropagation();
+      const pop = document.getElementById("accountPopover");
+      if (pop) pop.classList.toggle("open");
+    }
+
+    function selectAccountRole(roleId) {
+      const pop = document.getElementById("accountPopover");
+      if (pop) pop.classList.remove("open");
+      handleRoleChange(roleId);
+      renderAccountPopover();
     }
 
     function updateBadgesAndContext() {
@@ -1454,20 +1855,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const openRisks = (d.risk_items || []).filter(function(rk) { return rk.status !== "已闭环归档"; }).length;
 
         const bIngest = document.getElementById("badgeIngestion");
-        if (bIngest) bIngest.textContent = pendingBatches > 0 ? pendingBatches + " 待审" : "正常";
+        if (bIngest) bIngest.textContent = pendingBatches > 0 ? String(pendingBatches) : "";
         const bAssign = document.getElementById("badgeAssignment");
-        if (bAssign) bAssign.textContent = pendingComp > 0 ? pendingComp + " 待复核" : "已对齐";
+        if (bAssign) bAssign.textContent = pendingComp > 0 ? String(pendingComp) : "";
         const bRecon = document.getElementById("badgeReconciliation");
-        if (bRecon) bRecon.textContent = (pendingRecon + openRisks) > 0 ? (pendingRecon + openRisks) + " 待办" : "已清零";
+        if (bRecon) bRecon.textContent = (pendingRecon + openRisks) > 0 ? String(pendingRecon + openRisks) : "";
         const bReports = document.getElementById("badgeReports");
-        if (bReports) bReports.textContent = (d.reports || []).length + " 份";
+        if (bReports) bReports.textContent = String((d.reports || []).length);
+        const bOverview = document.getElementById("badgeOverview");
+        if (bOverview) bOverview.textContent = "";
+        const bArchive = document.getElementById("badgeArchive");
+        if (bArchive) bArchive.textContent = "";
       }
 
       const role = getCurrentRole();
       const sRoleName = document.getElementById("sidebarRoleName");
       const sRoleDesc = document.getElementById("sidebarRoleDesc");
-      if (sRoleName) sRoleName.textContent = role.user_name || role.role_name;
-      if (sRoleDesc) sRoleDesc.textContent = role.scope_desc || "";
+      const avatar = document.getElementById("accountAvatar");
+      const displayUser = role.user_name || role.role_name || "管理员";
+      if (sRoleName) sRoleName.textContent = displayUser;
+      if (sRoleDesc) sRoleDesc.textContent = role.role_name || "";
+      if (avatar) avatar.textContent = displayUser.charAt(0);
 
       // RBAC 控制顶部导出按钮状态
       const exportBtn = document.getElementById("exportCsvBtn");
@@ -1478,30 +1886,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         } else {
           exportBtn.classList.remove("btn-locked");
           exportBtn.title = "";
-        }
-      }
-
-      const strip = document.getElementById("projectContextStrip");
-      if (!strip) return;
-      if (appState.selectedProjectId === "ALL") {
-        strip.innerHTML =
-          '<div class="context-strip-left">' +
-            '<div class="context-item"><span>🏢 当前范围：</span><strong>全部获准项目（' + (d.projects || []).length + '个条线）</strong></div>' +
-            '<div class="context-item"><span>📐 联动机制：</span><strong>所有明细、图表明细与报表同源实时计算</strong></div>' +
-            '<div class="context-item"><span>👤 当前身份：</span><strong>' + escapeHtml(role.role_name) + '</strong></div>' +
-          '</div>' +
-          '<div><span class="badge badge-indigo">数据实时联动已开启</span></div>';
-      } else {
-        const proj = (d.projects || []).find(function(p) { return p.project_id === appState.selectedProjectId; });
-        if (proj) {
-          strip.innerHTML =
-            '<div class="context-strip-left">' +
-              '<div class="context-item"><span>🏦 专案/条线：</span><strong>' + escapeHtml(proj.project_name) + '</strong></div>' +
-              (proj.primary_key_rule ? '<div class="context-item"><span>🔑 去重主键：</span><strong>' + escapeHtml(proj.primary_key_rule) + '</strong></div>' : '') +
-              '<div class="context-item"><span>📐 口径规则：</span><strong style="color:var(--primary)">' + escapeHtml(proj.caliber_name || "标准口径") + '</strong></div>' +
-              (proj.compliance_pack ? '<div class="context-item"><span>🛡️ 合规规则：</span><strong>' + escapeHtml(proj.compliance_pack) + '</strong></div>' : '') +
-            '</div>' +
-            '<div><span class="badge badge-success">独立规则生效中</span></div>';
         }
       }
     }
@@ -1574,7 +1958,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     // =========================================================================
-    // 通用多行业 Schema 驱动工作台（支持电商/云成本/游戏/任意 PRD 解析结果）
+    // 通用多行业 Schema 驱动工作台（图多字少 · 5~7 列主表 · 零演示感）
     // =========================================================================
     function renderGenericIndustryModule() {
       const d = appState.data || {};
@@ -1583,22 +1967,42 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const projects = d.projects || [];
       const mod = appState.activeModule || "overview";
 
-      // 计算通用 4 张 KPI
+      // 计算通用 4 张 KPI（内嵌 Sparkline，无装饰性胶囊）
       const kpis = schema.kpis || [];
+      const sparkColors = ["#4F46E5", "#16A34A", "#D97706", "#0284C7"];
       let html = '<div class="kpi-grid">';
-      kpis.forEach(function(k) {
+      kpis.forEach(function(k, kIdx) {
         let sum = 0;
-        records.forEach(function(r) { sum += Number(r[k.field] || 0); });
+        const vals = [];
+        records.forEach(function(r, idx) {
+          const v = Number(r[k.field] || 0);
+          sum += v;
+          if (idx < 8) vals.push(v);
+        });
         const colorStyle = k.color === "success" ? "color:var(--success)" : (k.color === "warning" ? "color:var(--warning)" : (k.color === "primary" ? "color:var(--primary)" : ""));
         html += '<div class="kpi-card">' +
-          '<div class="kpi-label"><span>' + escapeHtml(k.label) + '</span><span class="badge badge-indigo">' + records.length + ' 条记录</span></div>' +
-          '<div class="kpi-value num" style="' + colorStyle + '">' + formatMoney(sum) + '</div>' +
-          '<div class="kpi-sub"><span>' + escapeHtml(schema.entity_label || "业务记录") + '实时聚合</span><span>100% 联动</span></div>' +
+          '<div class="kpi-label"><span>' + escapeHtml(k.label) + '</span></div>' +
+          '<div class="kpi-top-row">' +
+            '<div class="kpi-value num" style="' + colorStyle + '">' + formatMoney(sum) + '</div>' +
+            renderSvgSparkline(vals, sparkColors[kIdx % sparkColors.length]) +
+          '</div>' +
+          '<div class="kpi-sub"><span>' + records.length + ' 条在管记录</span></div>' +
         '</div>';
       });
       html += '</div>';
 
-      if (mod === "overview") {
+      // 状态分布数据（用于环形图联动）
+      const statusCounts = {};
+      records.forEach(function(r) {
+        const st = r.status || "处理中";
+        statusCounts[st] = (statusCounts[st] || 0) + 1;
+      });
+      const palette = ["#16A34A", "#4F46E5", "#D97706", "#DC2626", "#0284C7"];
+      const donutSegments = Object.keys(statusCounts).map(function(st, i) {
+        return { label: st, value: statusCounts[st], color: palette[i % palette.length], filterKey: st };
+      });
+
+      if (mod === "overview" || mod === "reconcile") {
         const leftParts = projects.map(function(p) { return p.project_name.split("·")[0].trim(); });
         const allLeftSame = leftParts.length > 1 && leftParts.every(function(x) { return x === leftParts[0]; });
         const chartItems = projects.map(function(p) {
@@ -1609,17 +2013,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const shortName = (allLeftSame && parts.length > 1) ? parts[1].trim() : parts[0].trim();
           return { name: p.project_name, shortName: shortName, subLabel: sub.length + " 笔", valA: vA, valB: vB };
         });
-        html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
-          '<div class="card-title">' + escapeHtml(schema.chart_title || "各条线核心指标对比") + '</div>' +
-          '<div class="card-subtitle">动态 SVG 柱状对比图 · 支持鼠标悬停查看精确数值</div></div></div>' +
-          '<div class="card-body">' + renderSvgGroupedBarChart(chartItems, schema.chart_primary_label || "计划值", schema.chart_secondary_label || "完成值", false) + '</div></div>';
+        html += '<div class="chart-grid-2">' +
+          '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">' + escapeHtml(schema.chart_title || "各条线核心指标对比") + '</div></div>' +
+            '<div class="card-body">' + renderSvgGroupedBarChart(chartItems, schema.chart_primary_label || "计划值", schema.chart_secondary_label || "完成值", false) + '</div></div>' +
+          '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">单据状态分布</div></div>' +
+            '<div class="card-body">' + renderSvgDonutChart(donutSegments, String(records.length), "总记录数", "setGenericStatusFilter") + '</div></div>' +
+        '</div>';
       }
 
       if (mod === "rules") {
-        html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
-          '<div class="card-title">业务条线与口径规则配置</div>' +
-          '<div class="card-subtitle">管理各业务条线核算口径、负责主管与状态</div></div></div>' +
-          '<div class="table-wrap"><table class="data-table"><thead><tr><th>条线编号</th><th>条线名称</th><th>责任人</th><th>核心口径公式</th><th>状态</th></tr></thead><tbody>';
+        html += '<div class="card"><div class="card-header"><div class="card-title">业务条线与口径规则</div></div>' +
+          '<div class="table-wrap"><table class="data-table"><thead><tr><th>条线编号</th><th>条线名称</th><th>责任人</th><th>核算口径</th><th>状态</th></tr></thead><tbody>';
         projects.forEach(function(p) {
           html += '<tr><td class="num"><strong>' + escapeHtml(p.project_id) + '</strong></td><td>' + escapeHtml(p.project_name) + '</td><td>' + escapeHtml(p.manager) + '</td><td>' + escapeHtml(p.caliber_name) + '</td><td><span class="badge badge-success">' + escapeHtml(p.status) + '</span></td></tr>';
         });
@@ -1627,30 +2031,26 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return html;
       }
 
-      // 明细主表（支持状态筛选 + 真分页 + 核销操作）
-      const statuses = [];
-      records.forEach(function(r) { if (statuses.indexOf(r.status) === -1) statuses.push(r.status); });
+      const statuses = Object.keys(statusCounts);
       const filtered = records.filter(function(r) {
-        if (mod === "reconcile" && appState.genericStatusFilter === "ALL") return true;
         if (appState.genericStatusFilter === "ALL") return true;
         return r.status === appState.genericStatusFilter;
       });
 
-      html += '<div class="filter-row"><div class="chip-group">' +
-        '<button class="filter-chip ' + (appState.genericStatusFilter === "ALL" ? "active" : "") + '" onclick="setGenericStatusFilter(\'ALL\')">全部 (' + records.length + ')</button>';
+      html += '<div class="filter-row"><div class="segmented">' +
+        '<button class="segmented-btn ' + (appState.genericStatusFilter === "ALL" ? "active" : "") + '" onclick="setGenericStatusFilter(\'ALL\')">全部 (' + records.length + ')</button>';
       statuses.forEach(function(st) {
-        html += '<button class="filter-chip ' + (appState.genericStatusFilter === st ? "active" : "") + '" onclick="setGenericStatusFilter(\'' + escapeHtml(st) + '\')">' + escapeHtml(st) + '</button>';
+        html += '<button class="segmented-btn ' + (appState.genericStatusFilter === st ? "active" : "") + '" onclick="setGenericStatusFilter(\'' + escapeHtml(st) + '\')">' + escapeHtml(st) + ' (' + statusCounts[st] + ')</button>';
       });
       html += '</div></div>';
 
       const pageSize = appState.pageSize;
       const start = (appState.genericPage - 1) * pageSize;
       const pageRows = filtered.slice(start, start + pageSize);
-      const cols = schema.columns || [];
+      // 严格控制主表最多 6 个数据列 + 1 个操作列 = 7 列单行展示
+      const cols = (schema.columns || []).filter(function(c) { return c.key !== "channel" && c.key !== "metric_pending"; }).slice(0, 6);
 
-      html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
-        '<div class="card-title">' + escapeHtml(schema.entity_label || "业务明细") + '台账（共 ' + filtered.length + ' 条）</div>' +
-        '<div class="card-subtitle">支持详情抽屉穿透查看与异常单据核验确认，结果实时联动顶部 KPI 与图表</div></div></div>' +
+      html += '<div class="card"><div class="card-header"><div class="card-title">' + escapeHtml(schema.entity_label || "业务明细") + '台账</div></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr>';
       cols.forEach(function(c) { html += '<th>' + escapeHtml(c.label) + '</th>'; });
       html += '<th>操作</th></tr></thead><tbody>';
@@ -1661,16 +2061,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const val = r[c.key];
           if (c.type === "money") html += '<td class="num">' + formatMoney(val) + '</td>';
           else if (c.type === "mono") html += '<td class="num"><strong>' + escapeHtml(val) + '</strong></td>';
-          else if (c.type === "badge") html += '<td><span class="badge badge-indigo">' + escapeHtml(val) + '</span></td>';
           else if (c.type === "status") {
             const cls = (String(val).indexOf("异常") !== -1 || String(val).indexOf("闲置") !== -1 || String(val).indexOf("待") !== -1) ? "badge-warning" : "badge-success";
             html += '<td><span class="badge ' + cls + '">' + escapeHtml(val) + '</span></td>';
-          } else html += '<td>' + escapeHtml(val) + '</td>';
+          } else html += '<td class="table-cell-ellipsis" title="' + escapeHtml(val) + '">' + escapeHtml(val) + '</td>';
         });
         html += '<td><div style="display:flex;gap:6px">' +
-          '<button class="btn btn-xs" onclick="openGenericRecordDrawer(\'' + escapeHtml(r.record_id) + '\')">详情</button>' +
+          '<button class="btn btn-xs" onclick="openGenericRecordDrawer(\'' + escapeHtml(r.record_id) + '\')">查看</button>' +
           (hasPermission("reconcile") && String(r.status).indexOf("已") !== 0
-            ? '<button class="btn btn-xs btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">核验通过</button>'
+            ? '<button class="btn btn-xs btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">核验</button>'
             : '') +
           '</div></td></tr>';
       });
@@ -1694,11 +2093,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         '<div><div class="kv-item-label">当前状态</div><div class="kv-item-val">' + escapeHtml(r.status) + '</div></div>' +
         '<div><div class="kv-item-label">主规模金额</div><div class="kv-item-val num">' + formatMoney(r.metric_primary) + '</div></div>' +
         '<div><div class="kv-item-label">已核验金额</div><div class="kv-item-val num" style="color:var(--success)">' + formatMoney(r.metric_confirmed) + '</div></div>' +
-        '</div><div class="card"><div class="card-header"><div class="card-title">业务校验与流转说明</div></div><div class="card-body"><p>' + escapeHtml(r.detail_note) + '</p></div></div>';
+        '<div><div class="kv-item-label">渠道/环节</div><div class="kv-item-val">' + escapeHtml(r.channel) + '</div></div>' +
+        '<div><div class="kv-item-label">待核验余量</div><div class="kv-item-val num">' + formatMoney(r.metric_pending) + '</div></div>' +
+        '</div><div class="drawer-section"><div class="drawer-section-title">校验与流转说明</div><p style="color:var(--text-secondary)">' + escapeHtml(r.detail_note) + '</p></div>';
       const footerHtml = hasPermission("reconcile") && String(r.status).indexOf("已") !== 0
-        ? '<button class="btn btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">确认核验并更新</button>'
+        ? '<button class="btn btn-primary" onclick="approveGenericRecord(\'' + escapeHtml(r.record_id) + '\')">确认核验</button>'
         : '<button class="btn btn-primary" onclick="closeDrawer()">关闭</button>';
-      openDrawer("单据详情穿透 · " + r.record_id, bodyHtml, footerHtml);
+      openDrawer("单据详情 · " + r.record_id, bodyHtml, footerHtml);
     }
 
     function approveGenericRecord(recId) {
@@ -1756,58 +2157,75 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const pendingCompCount = comps.filter(function(c) { return c.review_status === "待人工复核"; }).length;
       const openRiskCount = risks.filter(function(rk) { return rk.status !== "已闭环归档"; }).length;
 
-      // 渲染 4 张核心 KPI 卡片
+      // 渲染 4 张核心 KPI 卡片（内嵌 Sparkline，零装饰性胶囊）
       let html = '<div class="kpi-grid">' +
         '<div class="kpi-card">' +
-          '<div class="kpi-label"><span>在管委案本金总额</span><span class="badge badge-indigo">' + cases.length + ' 户样本</span></div>' +
-          '<div class="kpi-value num">' + formatMoney(principalSum) + '</div>' +
-          '<div class="kpi-sub"><span>含息费委案总额：' + formatWan(totalDebtSum) + '</span><span>可分案 ' + validCaseCount + ' / 阻断 ' + blockedCaseCount + '</span></div>' +
+          '<div class="kpi-label"><span>在管委案本金总额</span></div>' +
+          '<div class="kpi-top-row">' +
+            '<div class="kpi-value num">' + formatMoney(principalSum) + '</div>' +
+            renderSvgSparkline([168, 174, 182, 191, 196, Math.round(principalSum / 10000)], "#4F46E5") +
+          '</div>' +
+          '<div class="kpi-sub"><span>' + cases.length + ' 户在管 · 总额 ' + formatWan(totalDebtSum) + '</span></div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-label"><span>已对账确认实收回款</span><span class="badge badge-success">本金口径 ' + principalRate + '%</span></div>' +
-          '<div class="kpi-value num" style="color:var(--success)">' + formatMoney(repaidSum) + '</div>' +
-          '<div class="kpi-sub"><span>待对账挂账：' + formatMoney(pendingRepaidSum) + '</span><span>总额口径：' + totalDebtRate + '%</span></div>' +
+          '<div class="kpi-label"><span>已对账确认实收回款</span></div>' +
+          '<div class="kpi-top-row">' +
+            '<div class="kpi-value num" style="color:var(--success)">' + formatMoney(repaidSum) + '</div>' +
+            renderSvgSparkline([28, 34, 39, 44, 49, Math.round(repaidSum / 10000)], "#16A34A") +
+          '</div>' +
+          '<div class="kpi-sub"><span>本金口径 ' + principalRate + '% · 待对账 ' + formatWan(pendingRepaidSum) + '</span></div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-label"><span>多源入库与清洗批次</span><span class="badge badge-info">' + batches.length + ' 个批次</span></div>' +
-          '<div class="kpi-value num">' + totalIngestedRows.toLocaleString("zh-CN") + ' <span style="font-size:14px;font-weight:500">条记录</span></div>' +
-          '<div class="kpi-sub"><span>自动修复前导零：' + totalZeroFixed + ' 处</span><span>单位换算与主键去重已开启</span></div>' +
+          '<div class="kpi-label"><span>多源入库记录总量</span></div>' +
+          '<div class="kpi-top-row">' +
+            '<div class="kpi-value num">' + totalIngestedRows.toLocaleString("zh-CN") + '</div>' +
+            renderSvgSparkline([820, 1450, 2100, 2950, 3680, totalIngestedRows], "#0284C7") +
+          '</div>' +
+          '<div class="kpi-sub"><span>' + batches.length + ' 个批次 · 修复前导零 ' + totalZeroFixed + ' 处</span></div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-label"><span>待协同复核与风险事项</span><span class="badge ' + (openRiskCount > 0 ? 'badge-danger' : 'badge-success') + '">风险 ' + openRiskCount + ' 项</span></div>' +
-          '<div class="kpi-value num" style="color:' + (pendingReconCount + pendingCompCount > 0 ? 'var(--warning)' : 'var(--text-main)') + '">' + (pendingReconCount + pendingCompCount + openRiskCount) + ' <span style="font-size:14px;font-weight:500">项待办</span></div>' +
-          '<div class="kpi-sub"><span>待对账裁定 ' + pendingReconCount + ' 笔</span><span>待合规复核 ' + pendingCompCount + ' 条</span></div>' +
+          '<div class="kpi-label"><span>待核查与风险事项</span></div>' +
+          '<div class="kpi-top-row">' +
+            '<div class="kpi-value num" style="color:' + (pendingReconCount + pendingCompCount + openRiskCount > 0 ? 'var(--warning)' : 'var(--text-main)') + '">' + (pendingReconCount + pendingCompCount + openRiskCount) + ' 项</div>' +
+            renderSvgSparkline([16, 14, 15, 12, 11, pendingReconCount + pendingCompCount + openRiskCount], "#D97706") +
+          '</div>' +
+          '<div class="kpi-sub"><span>对账 ' + pendingReconCount + ' · 合规 ' + pendingCompCount + ' · 风险 ' + openRiskCount + '</span></div>' +
         '</div>' +
       '</div>';
 
-      // 中部双栏：左侧各项目多口径回款对比图，右侧待办协同快速处理队列
-      html += '<div class="grid-2">' +
+      // 中部三联可视化：分组柱状图 + 案件准入分布环形图
+      const passCnt = cases.filter(function(c) { return c.admission_status === "准入通过"; }).length;
+      const pendingAdmCnt = cases.filter(function(c) { return c.admission_status === "待人工确认"; }).length;
+      const donutSegments = [
+        { label: "准入通过", value: passCnt, color: "#16A34A", filterKey: "ALL" },
+        { label: "待人工确认", value: pendingAdmCnt, color: "#D97706", filterKey: "PENDING_RECON" },
+        { label: "硬性阻断", value: blockedCaseCount, color: "#DC2626", filterKey: "BLOCKED" }
+      ];
+
+      html += '<div class="chart-grid-2">' +
         '<div class="card" style="margin-bottom:0">' +
           '<div class="card-header">' +
-            '<div class="card-title-group">' +
-              '<div class="card-title">各甲方专案回款率与待对账挂账对比</div>' +
-              '<div class="card-subtitle">直观对比『委案本金口径』与『委案总金额(含息费)口径』下的实收表现</div>' +
-            '</div>' +
-            '<div class="chip-group">' +
-              '<button class="filter-chip ' + (appState.overviewChartCaliber === "project_default" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'project_default\')">按项目契约口径</button>' +
-              '<button class="filter-chip ' + (appState.overviewChartCaliber === "principal" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'principal\')">统一按本金口径</button>' +
-              '<button class="filter-chip ' + (appState.overviewChartCaliber === "total" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'total\')">统一按总额口径</button>' +
+            '<div class="card-title">各甲方专案回款率对比</div>' +
+            '<div class="segmented">' +
+              '<button class="segmented-btn ' + (appState.overviewChartCaliber === "project_default" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'project_default\')">契约口径</button>' +
+              '<button class="segmented-btn ' + (appState.overviewChartCaliber === "principal" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'principal\')">本金口径</button>' +
+              '<button class="segmented-btn ' + (appState.overviewChartCaliber === "total" ? "active" : "") + '" onclick="setOverviewChartCaliber(\'total\')">总额口径</button>' +
             '</div>' +
           '</div>' +
           '<div class="card-body">' + renderProjectComparisonChart() + '</div>' +
         '</div>' +
         '<div class="card" style="margin-bottom:0">' +
           '<div class="card-header">' +
-            '<div class="card-title-group">' +
-              '<div class="card-title">跨岗位待办协同与异常拦截队列</div>' +
-              '<div class="card-subtitle">点击对应事项可直接跳转至处理视图或展开凭证抽屉</div>' +
-            '</div>' +
+            '<div class="card-title">案件准入分布与待办队列</div>' +
           '</div>' +
-          '<div class="card-body" style="padding:12px 18px">' + renderPendingQueueList() + '</div>' +
+          '<div class="card-body">' +
+            renderSvgDonutChart(donutSegments, String(cases.length), "在管总户数", "setOverviewCaseFilter") +
+            '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">' + renderPendingQueueList() + '</div>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
-      // 底部：在管案件准入、分案与回款明细总表
+      // 底部：7 列精简在管案件明细表
       const filteredCases = cases.filter(function(c) {
         if (appState.overviewCaseFilter === "ALL") return true;
         if (appState.overviewCaseFilter === "BLOCKED") return c.admission_status === "硬性阻断";
@@ -1818,31 +2236,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       html += '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">在管案件准入、分案与实收核算总览表（共 ' + filteredCases.length + ' 户）</div>' +
-            '<div class="card-subtitle">严格隔离『已对账实收回款』与『待对账回款』，点击任意案件可查看完整清洗与流转留痕</div>' +
-          '</div>' +
-          '<div class="chip-group">' +
-            '<button class="filter-chip ' + (appState.overviewCaseFilter === "ALL" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'ALL\')">全部案件 (' + cases.length + ')</button>' +
-            '<button class="filter-chip ' + (appState.overviewCaseFilter === "REPAID" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'REPAID\')">已有确认实收</button>' +
-            '<button class="filter-chip ' + (appState.overviewCaseFilter === "PENDING_RECON" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'PENDING_RECON\')">含待对账挂账</button>' +
-            '<button class="filter-chip ' + (appState.overviewCaseFilter === "BLOCKED" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'BLOCKED\')">准入硬性阻断 (' + blockedCaseCount + ')</button>' +
+          '<div class="card-title">在管案件明细（' + filteredCases.length + ' 户）</div>' +
+          '<div class="segmented">' +
+            '<button class="segmented-btn ' + (appState.overviewCaseFilter === "ALL" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'ALL\')">全部 (' + cases.length + ')</button>' +
+            '<button class="segmented-btn ' + (appState.overviewCaseFilter === "REPAID" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'REPAID\')">已回款</button>' +
+            '<button class="segmented-btn ' + (appState.overviewCaseFilter === "PENDING_RECON" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'PENDING_RECON\')">待对账</button>' +
+            '<button class="segmented-btn ' + (appState.overviewCaseFilter === "BLOCKED" ? "active" : "") + '" onclick="setOverviewCaseFilter(\'BLOCKED\')">已阻断 (' + blockedCaseCount + ')</button>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>案件编号 / 合同号</th>' +
-                '<th>所属甲方专案</th>' +
-                '<th>债务人 / 城市</th>' +
-                '<th>账龄 / 逾期天数</th>' +
+                '<th>案件编号</th>' +
+                '<th>所属专案</th>' +
+                '<th>债务人</th>' +
                 '<th>委案本金</th>' +
-                '<th>委案总金额(含息费)</th>' +
                 '<th>已对账实收</th>' +
-                '<th>待对账挂账</th>' +
                 '<th>准入状态</th>' +
-                '<th>承接坐席 / 催收状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
             '</thead>' +
@@ -1857,17 +2268,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ? "badge-success"
           : (c.admission_status === "硬性阻断" ? "badge-danger" : "badge-warning");
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(c.case_id) + '</strong><div class="cell-muted">' + escapeHtml(c.contract_no) + '</div></td>' +
-          '<td>' + escapeHtml(c.project_name) + '</td>' +
-          '<td><strong>' + escapeHtml(c.debtor_name) + '</strong><div class="cell-muted">' + escapeHtml(c.city) + ' · ' + escapeHtml(c.phone_masked) + '</div></td>' +
-          '<td class="num"><span class="badge badge-neutral">' + escapeHtml(c.overdue_stage) + '</span> ' + c.overdue_days + ' 天</td>' +
+          '<td class="num"><strong>' + escapeHtml(c.case_id) + '</strong></td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(c.project_name) + '</td>' +
+          '<td>' + escapeHtml(c.debtor_name) + '</td>' +
           '<td class="num">' + formatMoney(c.principal_amount) + '</td>' +
-          '<td class="num">' + formatMoney(c.total_debt_amount) + '</td>' +
           '<td class="num" style="color:var(--success);font-weight:600">' + formatMoney(c.repaid_amount) + '</td>' +
-          '<td class="num" style="color:' + (c.pending_reconcile_amount > 0 ? 'var(--warning);font-weight:600' : 'var(--text-muted)') + '">' + formatMoney(c.pending_reconcile_amount) + '</td>' +
           '<td><span class="badge ' + admBadge + '">' + escapeHtml(c.admission_status) + '</span></td>' +
-          '<td><strong>' + escapeHtml(c.assigned_collector) + '</strong><div class="cell-muted">' + escapeHtml(c.collection_status) + '</div></td>' +
-          '<td><button class="btn btn-xs" onclick="openCaseDetailDrawer(\'' + escapeHtml(c.case_id) + '\')">详情穿透</button></td>' +
+          '<td><button class="btn btn-xs" onclick="openCaseDetailDrawer(\'' + escapeHtml(c.case_id) + '\')">查看</button></td>' +
         '</tr>';
       });
 
@@ -1957,16 +2364,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       });
 
       if (items.length === 0) {
-        return '<div style="padding:28px 12px;text-align:center;color:var(--success);font-weight:600">🎉 当前筛选范围内的跨岗位待办事项已全部处理完毕！</div>';
+        return '<div style="padding:18px 8px;text-align:center;color:var(--success);font-weight:600">所有待办事项已处理完毕</div>';
       }
 
       let html = "";
-      items.slice(0, 6).forEach(function(it) {
-        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">' +
-          '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
-            '<span class="badge ' + it.badge + '">' + it.tag + '</span>' +
-            '<span style="font-size:12.8px;color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(it.title) + '</span>' +
-          '</div>' +
+      items.slice(0, 3).forEach(function(it) {
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">' +
+          '<span style="font-size:13px;color:var(--text-main);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(it.title) + '</span>' +
           '<button class="btn btn-xs" onclick="' + it.onClick + '">' + it.actionText + ' →</button>' +
         '</div>';
       });
@@ -2000,21 +2404,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">已对账确认实收</div><div class="kv-item-val num" style="color:var(--success)">' + formatMoney(c.repaid_amount) + '</div></div>' +
           '<div><div class="kv-item-label">待对账挂账金额</div><div class="kv-item-val num" style="color:var(--warning)">' + formatMoney(c.pending_reconcile_amount) + '</div></div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">准入校验与分案策略留痕</div></div><div class="card-body">' +
-          '<p style="margin-bottom:8px"><strong>当前准入状态：</strong><span class="badge ' + (c.admission_status === "准入通过" ? "badge-success" : "badge-danger") + '">' + escapeHtml(c.admission_status) + '</span></p>' +
-          '<p style="margin-bottom:8px"><strong>准入判定依据：</strong>' + escapeHtml(c.admission_reason) + '</p>' +
-          '<p style="margin-bottom:8px"><strong>当前承接坐席：</strong>' + escapeHtml(c.assigned_collector) + '（' + escapeHtml(c.assigned_group) + '）</p>' +
+        '<div class="drawer-section"><div class="drawer-section-title">准入校验与分案策略留痕</div>' +
+          '<p style="margin-bottom:8px"><strong>当前准入状态：</strong>' + escapeHtml(c.admission_status) + '（' + escapeHtml(c.collection_status) + '）</p>' +
+          '<p style="margin-bottom:8px"><strong>判定依据：</strong>' + escapeHtml(c.admission_reason) + '</p>' +
+          '<p style="margin-bottom:8px"><strong>承接坐席：</strong>' + escapeHtml(c.assigned_collector) + '（' + escapeHtml(c.assigned_group) + '）</p>' +
+          '<p style="margin-bottom:8px"><strong>方案 A / B 建议：</strong>' + escapeHtml(c.scheme_a_collector) + ' / ' + escapeHtml(c.scheme_b_collector) + '</p>' +
           '<p style="margin-bottom:8px"><strong>项目主键规则：</strong>' + escapeHtml(proj.primary_key_rule || "标准合同号主键") + '</p>' +
-          '<p><strong>项目考核口径：</strong>' + escapeHtml(proj.caliber_formula || "") + '</p>' +
-        '</div></div>';
+          '<p><strong>考核口径：</strong>' + escapeHtml(proj.caliber_formula || "") + '</p>' +
+        '</div>';
 
       const footerHtml =
         '<button class="btn" onclick="toggleCaseAdmissionStatus(\'' + escapeHtml(c.case_id) + '\')">' +
           (c.admission_status === "硬性阻断" ? "解除阻断并恢复准入" : "设为硬性阻断(暂停催收)") +
         '</button>' +
-        '<button class="btn btn-primary" onclick="closeDrawer()">完成查阅</button>';
+        '<button class="btn btn-primary" onclick="closeDrawer()">完成</button>';
 
-      openDrawer("案件全链路数据穿透 · " + c.case_id, bodyHtml, footerHtml);
+      openDrawer("案件详情 · " + c.case_id, bodyHtml, footerHtml);
     }
 
     function toggleCaseAdmissionStatus(caseId) {
@@ -2048,39 +2453,59 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const batches = (appState.data.ingestion_batches || []).filter(matchesGlobalFilter);
       const channels = ["ALL", "运营中心甲方委案包", "业务员日常跟进资料", "邮件与工作微信文件", "尽调资料包", "历史报表归档"];
 
+      let totalSum = 0, validSum = 0, dupSum = 0, confSum = 0;
+      const channelCounts = {};
+      batches.forEach(function(b) {
+        totalSum += Number(b.total_rows || 0);
+        validSum += Number(b.valid_rows || 0);
+        dupSum += Number(b.duplicate_rows || 0);
+        confSum += Number(b.conflict_rows || 0) + Number(b.missing_rows || 0);
+        channelCounts[b.source_channel] = (channelCounts[b.source_channel] || 0) + Number(b.total_rows || 0);
+      });
+
+      const funnelSteps = [
+        { label: "原始导入总行数", value: totalSum, color: "#4F46E5", filterKey: "ALL" },
+        { label: "去重后有效行", value: validSum, color: "#0284C7", filterKey: "ALL" },
+        { label: "主键去重拦截", value: dupSum, color: "#D97706", filterKey: "ALL" },
+        { label: "冲突/缺失待审", value: confSum, color: "#DC2626", filterKey: "业务员日常跟进资料" }
+      ];
+      const channelBars = Object.keys(channelCounts).map(function(ch) {
+        return { label: ch.slice(0, 7), value: channelCounts[ch], filterKey: ch };
+      });
+
+      let html = '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">数据清洗转化漏斗</div></div>' +
+          '<div class="card-body">' + renderSvgFunnelChart(funnelSteps, "setIngestionChannelFilter") + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">各来源渠道入库量</div></div>' +
+          '<div class="card-body">' + renderSvgHorizontalBarChart(channelBars, 0, " 行", "setIngestionChannelFilter") + '</div></div>' +
+      '</div>';
+
       const filtered = batches.filter(function(b) {
         if (appState.ingestionChannelFilter === "ALL") return true;
         return b.source_channel === appState.ingestionChannelFilter;
       });
 
-      let html = '<div class="filter-row">' +
-        '<div class="chip-group">';
+      html += '<div class="filter-row">' +
+        '<div class="segmented">';
       channels.forEach(function(ch) {
-        const label = ch === "ALL" ? "全部资料来源 (" + batches.length + ")" : ch;
-        html += '<button class="filter-chip ' + (appState.ingestionChannelFilter === ch ? "active" : "") + '" onclick="setIngestionChannelFilter(\'' + ch + '\')">' + escapeHtml(label) + '</button>';
+        const label = ch === "ALL" ? "全部 (" + batches.length + ")" : ch.slice(0, 6);
+        html += '<button class="segmented-btn ' + (appState.ingestionChannelFilter === ch ? "active" : "") + '" onclick="setIngestionChannelFilter(\'' + ch + '\')">' + escapeHtml(label) + '</button>';
       });
       html += '</div>' +
-        '<button class="btn btn-primary" onclick="openNewBatchModal()">+ 登记多源资料入库批次</button>' +
+        '<button class="btn btn-primary" onclick="openNewBatchModal()">+ 登记入库批次</button>' +
       '</div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">多源资料入库批次与字段标准化清洗台账</div>' +
-            '<div class="card-subtitle">自动执行同名异义字段拦截（如业务员填报回款隔离至待对账池）、万元/元单位换算、案件号前导零保护与复合主键去重</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">多源资料入库台账（' + filtered.length + ' 批）</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>批次编号 / 上传时间</th>' +
-                '<th>所属甲方专案</th>' +
-                '<th>来源渠道 / 原始文件名</th>' +
-                '<th>总行数 / 有效行</th>' +
-                '<th>去重 / 冲突 / 缺失</th>' +
-                '<th>前导零修复 / 单位换算</th>' +
-                '<th>映射规则版本</th>' +
+                '<th>批次编号</th>' +
+                '<th>来源渠道</th>' +
+                '<th>原始文件名</th>' +
+                '<th>有效 / 总行数</th>' +
+                '<th>冲突/缺失</th>' +
                 '<th>批次状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -2092,17 +2517,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ? "badge-success"
           : (b.status === "异常退回补件" ? "badge-danger" : "badge-warning");
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(b.batch_id) + '</strong><div class="cell-muted">' + escapeHtml(b.upload_time) + ' · ' + escapeHtml(b.uploader) + '</div></td>' +
-          '<td>' + escapeHtml(b.project_name) + '</td>' +
-          '<td><span class="badge badge-neutral">' + escapeHtml(b.source_channel) + '</span><div style="margin-top:4px;font-weight:500">' + escapeHtml(b.file_name) + '</div></td>' +
-          '<td class="num"><strong>' + b.total_rows + '</strong> / ' + b.valid_rows + '</td>' +
-          '<td class="num">去重 ' + b.duplicate_rows + ' · 冲突 <strong style="color:' + (b.conflict_rows > 0 ? 'var(--danger)' : 'inherit') + '">' + b.conflict_rows + '</strong> · 缺失 ' + b.missing_rows + '</td>' +
-          '<td class="num">前导零 ' + b.leading_zero_fixed + ' 处 · 单位换算 ' + b.unit_converted_rows + ' 行</td>' +
-          '<td class="num"><span class="badge badge-indigo">' + escapeHtml(b.mapping_version) + '</span></td>' +
+          '<td class="num"><strong>' + escapeHtml(b.batch_id) + '</strong></td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(b.source_channel) + '</td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(b.file_name) + '">' + escapeHtml(b.file_name) + '</td>' +
+          '<td class="num">' + b.valid_rows + ' / ' + b.total_rows + '</td>' +
+          '<td class="num" style="color:' + (b.conflict_rows + b.missing_rows > 0 ? 'var(--danger);font-weight:600' : 'var(--text-muted)') + '">' + (b.conflict_rows + b.missing_rows) + '</td>' +
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(b.status) + '</span></td>' +
           '<td>' +
             '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs" onclick="openBatchMappingDrawer(\'' + escapeHtml(b.batch_id) + '\')">字段映射与冲突审阅</button>' +
+              '<button class="btn btn-xs" onclick="openBatchMappingDrawer(\'' + escapeHtml(b.batch_id) + '\')">查看</button>' +
               (b.status !== "已入库生效"
                 ? '<button class="btn btn-xs btn-primary" onclick="approveBatchIngestion(\'' + escapeHtml(b.batch_id) + '\')">确认入库</button>'
                 : '') +
@@ -2130,7 +2553,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<td><strong>' + escapeHtml(m.source_field) + '</strong></td>' +
           '<td><span class="badge badge-indigo">' + escapeHtml(m.standard_field) + '</span></td>' +
           '<td class="num">' + escapeHtml(m.sample_raw) + ' → <strong>' + escapeHtml(m.sample_clean) + '</strong></td>' +
-          '<td>' + escapeHtml(m.transform_rule) + '</td>' +
           '<td><span class="badge ' + (m.status === "已对齐" ? "badge-success" : "badge-warning") + '">' + escapeHtml(m.status) + '</span></td>' +
         '</tr>';
       });
@@ -2169,11 +2591,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">清洗质量摘要</div><div class="kv-item-val">' + escapeHtml(b.quality_note) + '</div></div>' +
         '</div>' +
         rawExcerptHtml +
-        '<div class="card"><div class="card-header"><div class="card-title">同名异义 / 异名同义字段映射转换规则表</div></div>' +
-        '<div class="table-wrap"><table class="data-table"><thead><tr><th>原始表字段</th><th>中心标准字段</th><th>样本转换前后对比</th><th>清洗转换规则</th><th>状态</th></tr></thead><tbody>' +
+        '<div class="drawer-section"><div class="drawer-section-title">字段映射转换规则</div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>原始表字段</th><th>中心标准字段</th><th>样本转换</th><th>状态</th></tr></thead><tbody>' +
         mappingRows + '</tbody></table></div></div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">异常与冲突记录对照纠偏明细</div></div><div class="card-body">' +
-        anomalyRows + '</div></div>';
+        '<div class="drawer-section"><div class="drawer-section-title">异常与冲突纠偏明细</div>' +
+        anomalyRows + '</div>';
 
       const footerHtml =
         (b.status !== "已入库生效" && hasPermission("ingest_confirm")
@@ -2372,62 +2794,56 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const collectors = d.collectors || [];
       const cases = (d.cases || []).filter(matchesGlobalFilter);
 
-      // 顶部 A/B 分案策略与坐席负载上限沙箱控制条
-      let html = '<div class="sandbox-bar">' +
-        '<div>' +
-          '<div style="font-weight:700;font-size:14px;color:var(--primary)">智能分案策略模拟沙箱（支持 A/B 方案切换与坐席负载上限微调）</div>' +
-          '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">' +
-            '硬性阻断案件（涉诉冻结、企微临时停催）已自动从分案池剔除；仅针对『准入通过』案件按坐席技能标签与剩余容量智能匹配。' +
-          '</div>' +
-        '</div>' +
+      // 顶部 A/B 分案策略与坐席负载上限控制条（紧凑无说明废话）
+      let html = '<div class="filter-row">' +
         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
-          '<div class="control-group">' +
-            '<span class="control-label">分案策略方案：</span>' +
-            '<select class="select-input" onchange="switchAssignmentScheme(this.value)">' +
-              '<option value="A" ' + (appState.activeScheme === "A" ? "selected" : "") + '>方案 A：组内负载均衡优先（推荐）</option>' +
-              '<option value="B" ' + (appState.activeScheme === "B" ? "selected" : "") + '>方案 B：同账龄历史回款率优先</option>' +
-            '</select>' +
+          '<div class="segmented">' +
+            '<button class="segmented-btn ' + (appState.activeScheme === "A" ? "active" : "") + '" onclick="switchAssignmentScheme(\'A\')">方案 A：负载均衡</button>' +
+            '<button class="segmented-btn ' + (appState.activeScheme === "B" ? "active" : "") + '" onclick="switchAssignmentScheme(\'B\')">方案 B：专长优先</button>' +
           '</div>' +
           '<div class="control-group">' +
-            '<span class="control-label">单坐席日均上限调节：</span>' +
-            '<button class="btn btn-xs" onclick="adjustCollectorCap(-5)">-5 户</button>' +
-            '<span class="badge badge-indigo num">' + (appState.customCapDelta >= 0 ? "+" + appState.customCapDelta : appState.customCapDelta) + ' 户</span>' +
-            '<button class="btn btn-xs" onclick="adjustCollectorCap(5)">+5 户</button>' +
+            '<span class="control-label">日上限微调：</span>' +
+            '<button class="btn btn-xs" onclick="adjustCollectorCap(-5)">-5</button>' +
+            '<span class="num" style="font-weight:600;min-width:44px;text-align:center">' + (appState.customCapDelta >= 0 ? "+" + appState.customCapDelta : appState.customCapDelta) + ' 户</span>' +
+            '<button class="btn btn-xs" onclick="adjustCollectorCap(5)">+5</button>' +
           '</div>' +
-          '<button class="btn btn-primary" onclick="applyAssignmentSchemeToCases()">✓ 确认下发当前分案结果</button>' +
         '</div>' +
+        '<button class="btn btn-primary" onclick="applyAssignmentSchemeToCases()">确认下发分案</button>' +
       '</div>';
 
-      // 8 名坐席负载卡片网格（基于当前有效案件池实时统计，支持超限溢出警告）
+      // 图表优先：坐席负荷对比图 + 案件准入结构环形图（彻底替代 8 个边框卡片）
       const validPool = cases.filter(function(c) { return c.admission_status === "准入通过"; });
-      html += '<div class="collector-grid">';
-      collectors.forEach(function(col) {
-        const effectiveCap = Math.max(15, col.max_cap + appState.customCapDelta);
+      const avgCap = collectors.length > 0 ? Math.max(15, collectors[0].max_cap + appState.customCapDelta) : 45;
+      const collectorBars = collectors.map(function(col) {
         const simCases = validPool.filter(function(c) {
           const target = appState.activeScheme === "A" ? c.scheme_a_collector : c.scheme_b_collector;
           return target === col.name;
         }).length;
-        const activeCases = col.current_cases || 0;
-        const pct = Math.min(100, Math.round((simCases / effectiveCap) * 100));
-        const overloaded = simCases > effectiveCap;
-        const barColor = overloaded ? "var(--danger)" : (pct > 85 ? "var(--warning)" : "var(--primary)");
-
-        html += '<div class="collector-card">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<strong>' + escapeHtml(col.name) + '</strong>' +
-            '<span class="badge ' + (overloaded ? 'badge-danger' : 'badge-neutral') + '">' + (overloaded ? '超上限预警' : escapeHtml(col.specialty_stage) + ' 专长') + '</span>' +
-          '</div>' +
-          '<div class="cell-muted" style="margin-top:2px">' + escapeHtml(col.group_name) + ' · 当前在手 ' + activeCases + ' 户</div>' +
-          '<div class="progress-bar-bg"><div class="progress-bar-fill" style="width:' + pct + '%;background:' + barColor + '"></div></div>' +
-          '<div style="display:flex;justify-content:space-between;font-size:12px" class="num">' +
-            '<span>方案' + appState.activeScheme + '预演：<strong>' + simCases + '</strong> / ' + effectiveCap + ' 户</span>' +
-            '<span>合规分 ' + col.compliance_score + '</span>' +
-          '</div>' +
-        '</div>';
+        const effectiveCap = Math.max(15, col.max_cap + appState.customCapDelta);
+        return {
+          label: col.name + " (" + col.specialty_stage + ")",
+          value: simCases,
+          color: simCases > effectiveCap ? "#DC2626" : "#4F46E5"
+        };
       });
-      html += '</div>';
 
-      // 案件准入校验与分案预览表
+      const passCnt = validPool.length;
+      const blockCnt = cases.filter(function(c) { return c.admission_status === "硬性阻断"; }).length;
+      const pendCnt = cases.filter(function(c) { return c.admission_status === "待人工确认"; }).length;
+      const admDonut = [
+        { label: "准入通过", value: passCnt, color: "#16A34A", filterKey: "准入通过" },
+        { label: "待人工确认", value: pendCnt, color: "#D97706", filterKey: "待人工确认" },
+        { label: "硬性阻断", value: blockCnt, color: "#DC2626", filterKey: "硬性阻断" }
+      ];
+
+      html += '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">坐席预演负荷分布</div></div>' +
+          '<div class="card-body">' + renderSvgHorizontalBarChart(collectorBars, avgCap, " 户", null) + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">准入校验结构</div></div>' +
+          '<div class="card-body">' + renderSvgDonutChart(admDonut, String(cases.length), "案件总数", "setAssignmentAdmissionFilter") + '</div></div>' +
+      '</div>';
+
+      // 案件准入校验与分案预览表（严格 7 列单行）
       const filteredCases = cases.filter(function(c) {
         if (appState.assignmentAdmissionFilter === "ALL") return true;
         return c.admission_status === appState.assignmentAdmissionFilter;
@@ -2435,15 +2851,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       html += '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">案件准入校验与 A/B 方案分案对照表（共 ' + filteredCases.length + ' 户）</div>' +
-            '<div class="card-subtitle">支持人工覆写准入状态或单独调整承接坐席，下发时自动校验坐席负荷上限</div>' +
-          '</div>' +
-          '<div class="chip-group">' +
-            '<button class="filter-chip ' + (appState.assignmentAdmissionFilter === "ALL" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'ALL\')">全部 (' + cases.length + ')</button>' +
-            '<button class="filter-chip ' + (appState.assignmentAdmissionFilter === "准入通过" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'准入通过\')">准入通过</button>' +
-            '<button class="filter-chip ' + (appState.assignmentAdmissionFilter === "硬性阻断" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'硬性阻断\')">硬性阻断</button>' +
-            '<button class="filter-chip ' + (appState.assignmentAdmissionFilter === "待人工确认" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'待人工确认\')">待人工确认</button>' +
+          '<div class="card-title">分案对照明细（' + filteredCases.length + ' 户）</div>' +
+          '<div class="segmented">' +
+            '<button class="segmented-btn ' + (appState.assignmentAdmissionFilter === "ALL" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'ALL\')">全部 (' + cases.length + ')</button>' +
+            '<button class="segmented-btn ' + (appState.assignmentAdmissionFilter === "准入通过" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'准入通过\')">准入通过</button>' +
+            '<button class="segmented-btn ' + (appState.assignmentAdmissionFilter === "硬性阻断" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'硬性阻断\')">硬性阻断</button>' +
+            '<button class="segmented-btn ' + (appState.assignmentAdmissionFilter === "待人工确认" ? "active" : "") + '" onclick="setAssignmentAdmissionFilter(\'待人工确认\')">待确认</button>' +
           '</div>' +
         '</div>' +
         '<div class="table-wrap">' +
@@ -2452,14 +2865,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               '<tr>' +
                 '<th>案件编号</th>' +
                 '<th>所属专案</th>' +
-                '<th>债务人 / 城市</th>' +
-                '<th>账龄 / 委案本金</th>' +
-                '<th>准入校验状态</th>' +
-                '<th>准入判定原因</th>' +
-                '<th>方案A建议坐席</th>' +
-                '<th>方案B建议坐席</th>' +
-                '<th>当前生效坐席</th>' +
-                '<th>人工干预</th>' +
+                '<th>债务人</th>' +
+                '<th>委案本金</th>' +
+                '<th>当前坐席</th>' +
+                '<th>准入状态</th>' +
+                '<th>操作</th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>';
@@ -2474,15 +2884,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           : (c.admission_status === "硬性阻断" ? "badge-danger" : "badge-warning");
         html += '<tr>' +
           '<td class="num"><strong>' + escapeHtml(c.case_id) + '</strong></td>' +
-          '<td>' + escapeHtml(c.project_name) + '</td>' +
-          '<td>' + escapeHtml(c.debtor_name) + '（' + escapeHtml(c.city) + '）</td>' +
-          '<td class="num"><span class="badge badge-neutral">' + escapeHtml(c.overdue_stage) + '</span> ' + formatMoney(c.principal_amount) + '</td>' +
-          '<td><span class="badge ' + badgeCls + '">' + escapeHtml(c.admission_status) + '</span></td>' +
-          '<td style="max-width:260px">' + escapeHtml(c.admission_reason) + '</td>' +
-          '<td>' + escapeHtml(c.scheme_a_collector) + '</td>' +
-          '<td>' + escapeHtml(c.scheme_b_collector) + '</td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(c.project_name) + '</td>' +
+          '<td>' + escapeHtml(c.debtor_name) + '</td>' +
+          '<td class="num">' + formatMoney(c.principal_amount) + '</td>' +
           '<td><strong style="color:var(--primary)">' + escapeHtml(c.assigned_collector) + '</strong></td>' +
-          '<td><button class="btn btn-xs" onclick="openCaseDetailDrawer(\'' + escapeHtml(c.case_id) + '\')">调整准入/坐席</button></td>' +
+          '<td><span class="badge ' + badgeCls + '">' + escapeHtml(c.admission_status) + '</span></td>' +
+          '<td><button class="btn btn-xs" onclick="openCaseDetailDrawer(\'' + escapeHtml(c.case_id) + '\')">查看</button></td>' +
         '</tr>';
       });
 
@@ -2537,35 +2944,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return r.review_status === appState.complianceStatusFilter;
       });
 
-      let html = '<div class="filter-row">' +
-        '<div class="chip-group">' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "ALL" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'ALL\')">全部质检记录 (' + reviews.length + ')</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "待人工复核" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待人工复核\')">待人工复核 (' + pendingCnt + ')</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "确认违规" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'确认违规\')">确认违规 (' + violationCnt + ')</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "判定误报" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'判定误报\')">误报剔除 (' + fpCnt + ')</button>' +
-          '<button class="filter-chip ' + (appState.complianceStatusFilter === "待补充上下文" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待补充上下文\')">待补充上下文 (' + needCtxCnt + ')</button>' +
+      const compDonut = [
+        { label: "待人工复核", value: pendingCnt, color: "#D97706", filterKey: "待人工复核" },
+        { label: "确认违规", value: violationCnt, color: "#DC2626", filterKey: "确认违规" },
+        { label: "误报剔除", value: fpCnt, color: "#16A34A", filterKey: "判定误报" },
+        { label: "待补充上下文", value: needCtxCnt, color: "#0284C7", filterKey: "待补充上下文" }
+      ];
+      const riskMap = { "高危": 0, "中危": 0, "低危提示": 0 };
+      reviews.forEach(function(r) { riskMap[r.risk_level] = (riskMap[r.risk_level] || 0) + 1; });
+      const riskBars = [
+        { label: "高危拦截", value: riskMap["高危"] || 0, color: "#DC2626" },
+        { label: "中危提示", value: riskMap["中危"] || 0, color: "#D97706" },
+        { label: "低危抽检", value: riskMap["低危提示"] || 0, color: "#4F46E5" }
+      ];
+
+      let html = '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">合规复核结论分布</div></div>' +
+          '<div class="card-body">' + renderSvgDonutChart(compDonut, String(reviews.length), "质检总条数", "setComplianceStatusFilter") + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">风险等级触发分布</div></div>' +
+          '<div class="card-body">' + renderSvgHorizontalBarChart(riskBars, 0, " 条", null) + '</div></div>' +
+      '</div>';
+
+      html += '<div class="filter-row">' +
+        '<div class="segmented">' +
+          '<button class="segmented-btn ' + (appState.complianceStatusFilter === "ALL" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'ALL\')">全部 (' + reviews.length + ')</button>' +
+          '<button class="segmented-btn ' + (appState.complianceStatusFilter === "待人工复核" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待人工复核\')">待复核 (' + pendingCnt + ')</button>' +
+          '<button class="segmented-btn ' + (appState.complianceStatusFilter === "确认违规" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'确认违规\')">确认违规 (' + violationCnt + ')</button>' +
+          '<button class="segmented-btn ' + (appState.complianceStatusFilter === "判定误报" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'判定误报\')">误报 (' + fpCnt + ')</button>' +
+          '<button class="segmented-btn ' + (appState.complianceStatusFilter === "待补充上下文" ? "active" : "") + '" onclick="setComplianceStatusFilter(\'待补充上下文\')">待补充 (' + needCtxCnt + ')</button>' +
         '</div>' +
       '</div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">外呼录音转写与工作微信文本合规复核工作台</div>' +
-            '<div class="card-subtitle">上下文不足时支持『退回补充上下文』暂不裁定；确认违规后自动生成风险闭环单并扣减坐席合规分</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">文本与外呼合规复核台账</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>质检单号 / 时间</th>' +
-                '<th>关联案件 / 专案</th>' +
-                '<th>坐席 / 渠道</th>' +
+                '<th>质检单号</th>' +
+                '<th>坐席</th>' +
+                '<th>渠道</th>' +
                 '<th>风险等级</th>' +
-                '<th>触发合规条款</th>' +
-                '<th>转写文本与高亮疑点片段</th>' +
+                '<th>触发条款</th>' +
                 '<th>复核状态</th>' +
-                '<th>人工复核操作</th>' +
+                '<th>操作</th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>';
@@ -2576,28 +2998,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           ? "badge-warning"
           : (r.review_status === "确认违规" ? "badge-danger" : (r.review_status === "待补充上下文" ? "badge-info" : "badge-success"));
 
-        const snippetHtml = escapeHtml(r.transcript_snippet).replace(
-          escapeHtml(r.highlighted_phrase),
-          '<span class="highlight-risk">' + escapeHtml(r.highlighted_phrase) + '</span>'
-        );
-
         const canReview = hasPermission("compliance_review") && (r.review_status === "待人工复核" || r.review_status === "待补充上下文");
 
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(r.review_id) + '</strong><div class="cell-muted">' + escapeHtml(r.call_time) + '</div></td>' +
-          '<td><strong>' + escapeHtml(r.case_id) + '</strong><div class="cell-muted">' + escapeHtml(r.project_name) + '</div></td>' +
-          '<td><strong>' + escapeHtml(r.collector_name) + '</strong><div class="cell-muted">' + escapeHtml(r.channel) + '</div></td>' +
+          '<td class="num"><strong>' + escapeHtml(r.review_id) + '</strong></td>' +
+          '<td>' + escapeHtml(r.collector_name) + '</td>' +
+          '<td>' + escapeHtml(r.channel) + '</td>' +
           '<td><span class="badge ' + riskBadge + '">' + escapeHtml(r.risk_level) + '</span></td>' +
-          '<td style="max-width:190px"><strong>' + escapeHtml(r.rule_clause) + '</strong></td>' +
-          '<td style="max-width:340px">' + snippetHtml + '</td>' +
-          '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.review_status) + '</span><div class="cell-muted">' + escapeHtml(r.reviewer) + '</div></td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(r.rule_clause) + '">' + escapeHtml(r.rule_clause) + '</td>' +
+          '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.review_status) + '</span></td>' +
           '<td>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button class="btn btn-xs" onclick="openComplianceDrawer(\'' + escapeHtml(r.review_id) + '\')">审阅详情</button>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button class="btn btn-xs" onclick="openComplianceDrawer(\'' + escapeHtml(r.review_id) + '\')">查看</button>' +
               (canReview
-                ? '<button class="btn btn-xs btn-danger-outline" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'确认违规\')">确认违规</button>' +
-                  '<button class="btn btn-xs" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'判定误报\')">误报</button>' +
-                  '<button class="btn btn-xs" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'待补充上下文\')">退回补充</button>'
+                ? '<button class="btn btn-xs btn-danger-outline" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'确认违规\')">确认违规</button>'
                 : '') +
             '</div>' +
           '</td>' +
@@ -2628,12 +3042,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">坐席姓名 / 渠道</div><div class="kv-item-val">' + escapeHtml(r.collector_name) + '（' + escapeHtml(r.channel) + '）</div></div>' +
           '<div><div class="kv-item-label">风险等级</div><div class="kv-item-val">' + escapeHtml(r.risk_level) + '</div></div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">转写原文与命中规则上下文</div></div><div class="card-body">' +
+        '<div class="drawer-section"><div class="drawer-section-title">转写原文与命中规则上下文</div>' +
           '<p style="margin-bottom:10px"><strong>触发条款：</strong>' + escapeHtml(r.rule_clause) + '</p>' +
           '<div style="background:var(--surface-subtle);padding:12px;border-radius:6px;border:1px solid var(--border);margin-bottom:10px">' + snippetHtml + '</div>' +
           '<p style="margin-bottom:8px"><strong>AI 初筛依据：</strong>' + escapeHtml(r.ai_reason) + '</p>' +
           '<p><strong>人工复核备注：</strong>' + escapeHtml(r.review_note) + '</p>' +
-        '</div></div>';
+        '</div>';
 
       const footerHtml = hasPermission("compliance_review")
         ? '<button class="btn" onclick="decideCompliance(\'' + escapeHtml(r.review_id) + '\', \'待补充上下文\')">上下文不足·退回补充</button>' +
@@ -2730,41 +3144,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return r.category === appState.reconcileCategoryFilter;
       });
 
-      let html = '<div class="sandbox-bar" style="background:#F8FAFC;border-color:var(--border)">' +
-        '<div style="display:flex;gap:28px;flex-wrap:wrap">' +
-          '<div><div class="cell-muted">甲方回款单入账总额</div><div class="num" style="font-size:18px;font-weight:700;color:var(--success)">' + formatMoney(clientSum) + '</div></div>' +
-          '<div><div class="cell-muted">内部催收台账登记总额</div><div class="num" style="font-size:18px;font-weight:700">' + formatMoney(internalSum) + '</div></div>' +
-          '<div><div class="cell-muted">双向净差额（甲方 - 内部）</div><div class="num" style="font-size:18px;font-weight:700;color:' + (clientSum - internalSum !== 0 ? 'var(--danger)' : 'var(--success)') + '">' + formatMoney(clientSum - internalSum) + '</div></div>' +
-          '<div><div class="cell-muted">待裁定差异笔数</div><div class="num" style="font-size:18px;font-weight:700;color:var(--warning)">' + unresolvedCount + ' 笔</div></div>' +
-        '</div>' +
+      let html = '<div class="kpi-grid">' +
+        '<div class="kpi-card"><div class="kpi-label"><span>甲方入账总额</span></div><div class="kpi-value num" style="color:var(--success)">' + formatMoney(clientSum) + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label"><span>内部台账登记</span></div><div class="kpi-value num">' + formatMoney(internalSum) + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label"><span>双向净差额</span></div><div class="kpi-value num" style="color:' + (clientSum - internalSum !== 0 ? 'var(--danger)' : 'var(--success)') + '">' + formatMoney(clientSum - internalSum) + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label"><span>待裁定差异</span></div><div class="kpi-value num" style="color:var(--warning)">' + unresolvedCount + ' 笔</div></div>' +
       '</div>';
 
-      html += '<div class="filter-row"><div class="chip-group">';
+      // 图表优先：各单据甲方 vs 内部对比柱状图 + 差异归因环形图
+      const reconBars = recons.map(function(r) {
+        return { name: r.recon_id, shortName: r.recon_id.slice(-5), subLabel: r.project_name.split("·")[0], valA: r.client_amount, valB: r.internal_amount };
+      });
+      const catCounts = {};
+      recons.forEach(function(r) { catCounts[r.category] = (catCounts[r.category] || 0) + 1; });
+      const catPalette = ["#DC2626", "#D97706", "#4F46E5", "#0284C7", "#16A34A"];
+      const reconDonut = Object.keys(catCounts).map(function(cat, i) {
+        return { label: cat, value: catCounts[cat], color: catPalette[i % catPalette.length], filterKey: cat };
+      });
+
+      html += '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">甲方实收 vs 内部登记金额对比</div></div>' +
+          '<div class="card-body">' + renderSvgGroupedBarChart(reconBars, "甲方实收", "内部登记", false) + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">差异归因分布</div></div>' +
+          '<div class="card-body">' + renderSvgDonutChart(reconDonut, String(recons.length), "对账总笔数", "setReconcileCategoryFilter") + '</div></div>' +
+      '</div>';
+
+      html += '<div class="filter-row"><div class="segmented">';
       categories.forEach(function(cat) {
-        const label = cat === "ALL" ? "全部对账记录 (" + recons.length + ")" : cat;
-        html += '<button class="filter-chip ' + (appState.reconcileCategoryFilter === cat ? "active" : "") + '" onclick="setReconcileCategoryFilter(\'' + cat + '\')">' + escapeHtml(label) + '</button>';
+        const label = cat === "ALL" ? "全部 (" + recons.length + ")" : cat;
+        html += '<button class="segmented-btn ' + (appState.reconcileCategoryFilter === cat ? "active" : "") + '" onclick="setReconcileCategoryFilter(\'' + cat + '\')">' + escapeHtml(label) + '</button>';
       });
       html += '</div></div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">财务与运营双向对账核算工作台</div>' +
-            '<div class="card-subtitle">支持按甲方银行流水一键冲销重复报单、确认 T+1 跨期入账、修正退票差额，并实时解锁下游终版报表</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">双向对账明细</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>对账单号 / 案件</th>' +
-                '<th>所属专案 / 债务人</th>' +
-                '<th>甲方回款流水 (金额 / 时间)</th>' +
-                '<th>内部催收登记 (金额 / 坐席)</th>' +
-                '<th>差异金额</th>' +
-                '<th>差异归因分类</th>' +
-                '<th>核算影响范围</th>' +
-                '<th>当前状态</th>' +
+                '<th>对账单号</th>' +
+                '<th>所属专案</th>' +
+                '<th>甲方实收</th>' +
+                '<th>内部登记</th>' +
+                '<th>差额</th>' +
+                '<th>状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
             '</thead>' +
@@ -2773,19 +3196,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       filtered.forEach(function(r) {
         const stBadge = r.status === "待人工裁定" ? "badge-warning" : "badge-success";
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(r.recon_id) + '</strong><div class="cell-muted">' + escapeHtml(r.case_id) + '</div></td>' +
-          '<td>' + escapeHtml(r.project_name) + '<div class="cell-muted">债务人：' + escapeHtml(r.debtor_name) + '</div></td>' +
-          '<td class="num"><strong style="color:var(--success)">' + formatMoney(r.client_amount) + '</strong><div class="cell-muted">' + escapeHtml(r.client_pay_time) + '</div></td>' +
-          '<td class="num"><strong>' + formatMoney(r.internal_amount) + '</strong><div class="cell-muted">坐席：' + escapeHtml(r.collector_name) + '</div></td>' +
+          '<td class="num"><strong>' + escapeHtml(r.recon_id) + '</strong></td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(r.project_name) + '</td>' +
+          '<td class="num" style="color:var(--success);font-weight:600">' + formatMoney(r.client_amount) + '</td>' +
+          '<td class="num">' + formatMoney(r.internal_amount) + '</td>' +
           '<td class="num" style="color:' + (r.diff_amount !== 0 ? 'var(--danger);font-weight:700' : 'var(--text-muted)') + '">' + formatMoney(r.diff_amount) + '</td>' +
-          '<td><span class="badge badge-indigo">' + escapeHtml(r.category) + '</span></td>' +
-          '<td style="max-width:250px">' + escapeHtml(r.impact_scope) + '</td>' +
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.status) + '</span></td>' +
           '<td>' +
             '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs" onclick="openReconcileDrawer(\'' + escapeHtml(r.recon_id) + '\')">凭证比对</button>' +
+              '<button class="btn btn-xs" onclick="openReconcileDrawer(\'' + escapeHtml(r.recon_id) + '\')">查看</button>' +
               (r.status === "待人工裁定"
-                ? '<button class="btn btn-xs btn-primary" onclick="resolveReconciliation(\'' + escapeHtml(r.recon_id) + '\')">按甲方流水裁定重算</button>'
+                ? '<button class="btn btn-xs btn-primary" onclick="resolveReconciliation(\'' + escapeHtml(r.recon_id) + '\')">裁定重算</button>'
                 : '') +
             '</div>' +
           '</td>' +
@@ -2814,11 +3235,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">甲方入账时间</div><div class="kv-item-val num">' + escapeHtml(r.client_pay_time) + '</div></div>' +
           '<div><div class="kv-item-label">内部填报时间</div><div class="kv-item-val num">' + escapeHtml(r.internal_reg_time) + '</div></div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">双向差异原因与影响分析</div></div><div class="card-body">' +
-          '<p style="margin-bottom:8px"><strong>差异归因分类：</strong><span class="badge badge-indigo">' + escapeHtml(r.category) + '</span></p>' +
-          '<p style="margin-bottom:8px"><strong>核查留痕说明：</strong>' + escapeHtml(r.evidence_note) + '</p>' +
-          '<p><strong>对下游报表与提成影响：</strong>' + escapeHtml(r.impact_scope) + '</p>' +
-        '</div></div>';
+        '<div class="drawer-section"><div class="drawer-section-title">双向差异原因与影响</div>' +
+          '<p style="margin-bottom:8px"><strong>差异归因：</strong>' + escapeHtml(r.category) + '</p>' +
+          '<p style="margin-bottom:8px"><strong>核查留痕：</strong>' + escapeHtml(r.evidence_note) + '</p>' +
+          '<p><strong>影响范围：</strong>' + escapeHtml(r.impact_scope) + '</p>' +
+        '</div>';
 
       const footerHtml =
         (r.status === "待人工裁定"
@@ -2873,31 +3294,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return rk.status === appState.riskStatusFilter;
       });
 
-      let html = '<div class="filter-row"><div class="chip-group">' +
-        '<button class="filter-chip ' + (appState.riskStatusFilter === "ALL" ? "active" : "") + '" onclick="setRiskStatusFilter(\'ALL\')">全部风险项 (' + risks.length + ')</button>' +
-        '<button class="filter-chip ' + (appState.riskStatusFilter === "待处理" ? "active" : "") + '" onclick="setRiskStatusFilter(\'待处理\')">待处理</button>' +
-        '<button class="filter-chip ' + (appState.riskStatusFilter === "核查跟进中" ? "active" : "") + '" onclick="setRiskStatusFilter(\'核查跟进中\')">核查跟进中</button>' +
-        '<button class="filter-chip ' + (appState.riskStatusFilter === "已闭环归档" ? "active" : "") + '" onclick="setRiskStatusFilter(\'已闭环归档\')">已闭环归档</button>' +
+      let html = '<div class="filter-row"><div class="segmented">' +
+        '<button class="segmented-btn ' + (appState.riskStatusFilter === "ALL" ? "active" : "") + '" onclick="setRiskStatusFilter(\'ALL\')">全部 (' + risks.length + ')</button>' +
+        '<button class="segmented-btn ' + (appState.riskStatusFilter === "待处理" ? "active" : "") + '" onclick="setRiskStatusFilter(\'待处理\')">待处理</button>' +
+        '<button class="segmented-btn ' + (appState.riskStatusFilter === "核查跟进中" ? "active" : "") + '" onclick="setRiskStatusFilter(\'核查跟进中\')">核查中</button>' +
+        '<button class="segmented-btn ' + (appState.riskStatusFilter === "已闭环归档" ? "active" : "") + '" onclick="setRiskStatusFilter(\'已闭环归档\')">已闭环</button>' +
       '</div></div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">跨环节风险监测与闭环跟进台账</div>' +
-            '<div class="card-subtitle">汇总多源清洗冲突、外呼合规高危触发与财务对账异常，落实责任人与整改留痕</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">风险监测与闭环台账</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>风险单号 / 触发时间</th>' +
-                '<th>所属专案 / 来源环节</th>' +
+                '<th>风险单号</th>' +
+                '<th>来源环节</th>' +
+                '<th>风险事项</th>' +
                 '<th>风险等级</th>' +
-                '<th>风险事项标题与触发依据</th>' +
-                '<th>关联单据</th>' +
-                '<th>责任人 / 截止时间</th>' +
-                '<th>跟进处置留痕</th>' +
+                '<th>责任人</th>' +
                 '<th>状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -2908,17 +3322,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const lvlBadge = rk.risk_level === "高风险" ? "badge-danger" : "badge-warning";
         const stBadge = rk.status === "已闭环归档" ? "badge-success" : (rk.status === "待处理" ? "badge-danger" : "badge-warning");
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(rk.risk_id) + '</strong><div class="cell-muted">' + escapeHtml(rk.created_at) + '</div></td>' +
-          '<td>' + escapeHtml(rk.project_name) + '<div class="cell-muted">' + escapeHtml(rk.source_module) + '</div></td>' +
+          '<td class="num"><strong>' + escapeHtml(rk.risk_id) + '</strong></td>' +
+          '<td>' + escapeHtml(rk.source_module) + '</td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(rk.risk_title) + '">' + escapeHtml(rk.risk_title) + '</td>' +
           '<td><span class="badge ' + lvlBadge + '">' + escapeHtml(rk.risk_level) + '</span></td>' +
-          '<td style="max-width:260px"><strong>' + escapeHtml(rk.risk_title) + '</strong><div class="cell-muted">' + escapeHtml(rk.trigger_basis) + '</div></td>' +
-          '<td class="num">' + escapeHtml(rk.related_ref) + '</td>' +
-          '<td><strong>' + escapeHtml(rk.assignee) + '</strong><div class="cell-muted">截止：' + escapeHtml(rk.deadline) + '</div></td>' +
-          '<td style="max-width:240px">' + escapeHtml(rk.action_log) + '</td>' +
+          '<td>' + escapeHtml(rk.assignee) + '</td>' +
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(rk.status) + '</span></td>' +
           '<td>' +
             (rk.status !== "已闭环归档"
-              ? '<button class="btn btn-xs btn-primary" onclick="closeRiskItem(\'' + escapeHtml(rk.risk_id) + '\')">完成整改闭环</button>'
+              ? '<button class="btn btn-xs btn-primary" onclick="closeRiskItem(\'' + escapeHtml(rk.risk_id) + '\')">完成闭环</button>'
               : '<span class="cell-muted">已归档</span>') +
           '</td>' +
         '</tr>';
@@ -2953,47 +3365,54 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return rp.stage_status === appState.reportStageFilter;
       });
 
-      let html = '<div class="sandbox-bar">' +
-        '<div>' +
-          '<div style="font-weight:700;font-size:14px;color:var(--primary)">多口径报表引擎（过程参考阶段 vs 对账后终版隔离 · 支持本金/总额双口径实时重算）</div>' +
-          '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">' +
-            '未完成财务对账核销的报表自动标记为『过程参考阶段(对账前)』，严禁直接作为甲方结算终版对外签发。' +
-          '</div>' +
+      // 图表优先：各报表回款率对比横柱 + 核算阶段环形图
+      const rptBars = reports.map(function(rp) {
+        const useCal = appState.reportCaliberOverride === "project_default" ? rp.caliber_code : appState.reportCaliberOverride;
+        const denom = useCal === "total_amount_ratio" ? rp.total_debt_sum : rp.principal_sum;
+        const rVal = denom > 0 ? Math.round((rp.confirmed_repaid_sum / denom) * 1000) / 10 : 0;
+        return { label: rp.project_name.split("·")[0], value: rVal, color: "#4F46E5" };
+      });
+      const preCnt = reports.filter(function(r) { return r.stage_status.indexOf("过程") !== -1; }).length;
+      const finCnt = reports.length - preCnt;
+      const stageDonut = [
+        { label: "已核算终版(对账后)", value: finCnt, color: "#16A34A", filterKey: "已核算终版(对账后)" },
+        { label: "过程参考阶段(对账前)", value: preCnt, color: "#D97706", filterKey: "过程参考阶段(对账前)" }
+      ];
+
+      let html = '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">各报表核算回款率对比</div></div>' +
+          '<div class="card-body">' + renderSvgHorizontalBarChart(rptBars, 0, "%", null) + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">报表核算阶段分布</div></div>' +
+          '<div class="card-body">' + renderSvgDonutChart(stageDonut, String(reports.length), "报表总数", "setReportStageFilter") + '</div></div>' +
+      '</div>';
+
+      html += '<div class="filter-row">' +
+        '<div class="segmented">' +
+          '<button class="segmented-btn ' + (appState.reportStageFilter === "ALL" ? "active" : "") + '" onclick="setReportStageFilter(\'ALL\')">全部 (' + reports.length + ')</button>' +
+          '<button class="segmented-btn ' + (appState.reportStageFilter === "过程参考阶段(对账前)" ? "active" : "") + '" onclick="setReportStageFilter(\'过程参考阶段(对账前)\')">对账前过程版</button>' +
+          '<button class="segmented-btn ' + (appState.reportStageFilter === "已核算终版(对账后)" ? "active" : "") + '" onclick="setReportStageFilter(\'已核算终版(对账后)\')">对账后终版</button>' +
         '</div>' +
         '<div class="control-group">' +
-          '<span class="control-label">报表回款率核算口径切换：</span>' +
+          '<span class="control-label">回款率口径：</span>' +
           '<select class="select-input" onchange="setReportCaliberOverride(this.value)">' +
-            '<option value="project_default" ' + (appState.reportCaliberOverride === "project_default" ? "selected" : "") + '>按各项目契约默认口径展示</option>' +
-            '<option value="principal_ratio" ' + (appState.reportCaliberOverride === "principal_ratio" ? "selected" : "") + '>统一折算为：实收回款 / 委案本金</option>' +
-            '<option value="total_amount_ratio" ' + (appState.reportCaliberOverride === "total_amount_ratio" ? "selected" : "") + '>统一折算为：实收回款 / 委案总金额(含息费)</option>' +
+            '<option value="project_default" ' + (appState.reportCaliberOverride === "project_default" ? "selected" : "") + '>各项目契约默认</option>' +
+            '<option value="principal_ratio" ' + (appState.reportCaliberOverride === "principal_ratio" ? "selected" : "") + '>实收 / 委案本金</option>' +
+            '<option value="total_amount_ratio" ' + (appState.reportCaliberOverride === "total_amount_ratio" ? "selected" : "") + '>实收 / 委案总额</option>' +
           '</select>' +
         '</div>' +
       '</div>';
 
-      html += '<div class="filter-row"><div class="chip-group">' +
-        '<button class="filter-chip ' + (appState.reportStageFilter === "ALL" ? "active" : "") + '" onclick="setReportStageFilter(\'ALL\')">全部报表 (' + reports.length + ')</button>' +
-        '<button class="filter-chip ' + (appState.reportStageFilter === "过程参考阶段(对账前)" ? "active" : "") + '" onclick="setReportStageFilter(\'过程参考阶段(对账前)\')">过程参考阶段(对账前)</button>' +
-        '<button class="filter-chip ' + (appState.reportStageFilter === "已核算终版(对账后)" ? "active" : "") + '" onclick="setReportStageFilter(\'已核算终版(对账后)\')">已核算终版(对账后)</button>' +
-      '</div></div>';
-
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">日报 / 周报 / 月报 / 资方对账单 / 坐席业绩表 / 合规留痕表</div>' +
-            '<div class="card-subtitle">所有报表绑定计算公式说明，支持一键穿透查看分子分母构成与签发状态</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">经营报表与签发中心</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>报表编号 / 名称</th>' +
-                '<th>类型 / 周期</th>' +
-                '<th>核算阶段标识</th>' +
-                '<th>当前生效口径</th>' +
-                '<th>委案本金 / 委案总额</th>' +
-                '<th>已对账实收 / 待对账</th>' +
-                '<th>核算回款率</th>' +
+                '<th>报表名称</th>' +
+                '<th>核算阶段</th>' +
+                '<th>生效口径</th>' +
+                '<th>已对账实收</th>' +
+                '<th>回款率</th>' +
                 '<th>发布状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -3007,7 +3426,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         const denom = useCaliber === "total_amount_ratio" ? rp.total_debt_sum : rp.principal_sum;
         const rateVal = denom > 0 ? ((rp.confirmed_repaid_sum / denom) * 100).toFixed(2) + "%" : "0.00%";
-        const caliberLabel = useCaliber === "total_amount_ratio" ? "实收回款 / 委案总额(含息费)" : "实收回款 / 委案本金";
+        const caliberLabel = useCaliber === "total_amount_ratio" ? "委案总额口径" : "委案本金口径";
 
         const stageBadge = rp.stage_status.indexOf("终版") !== -1 ? "badge-success" : "badge-warning";
         const pubBadge = rp.publish_status === "已授权发布"
@@ -3015,19 +3434,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           : (rp.publish_status.indexOf("阻断") !== -1 ? "badge-danger" : "badge-info");
 
         html += '<tr>' +
-          '<td><strong>' + escapeHtml(rp.report_name) + '</strong><div class="cell-muted num">' + escapeHtml(rp.report_id) + ' · ' + escapeHtml(rp.project_name) + '</div></td>' +
-          '<td class="num"><span class="badge badge-neutral">' + escapeHtml(rp.report_type) + '</span><div class="cell-muted">' + escapeHtml(rp.period) + '</div></td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(rp.report_name) + '"><strong>' + escapeHtml(rp.report_name) + '</strong></td>' +
           '<td><span class="badge ' + stageBadge + '">' + escapeHtml(rp.stage_status) + '</span></td>' +
-          '<td><span class="badge badge-indigo">' + escapeHtml(caliberLabel) + '</span></td>' +
-          '<td class="num">本金 ' + formatWan(rp.principal_sum) + '<div class="cell-muted">总额 ' + formatWan(rp.total_debt_sum) + '</div></td>' +
-          '<td class="num"><strong style="color:var(--success)">' + formatWan(rp.confirmed_repaid_sum) + '</strong><div class="cell-muted">待对账 ' + formatWan(rp.pending_repaid_sum) + '</div></td>' +
-          '<td class="num"><strong style="font-size:15px;color:var(--primary)">' + rateVal + '</strong></td>' +
-          '<td><span class="badge ' + pubBadge + '">' + escapeHtml(rp.publish_status) + '</span><div class="cell-muted">' + escapeHtml(rp.publisher) + '</div></td>' +
+          '<td>' + escapeHtml(caliberLabel) + '</td>' +
+          '<td class="num" style="color:var(--success);font-weight:600">' + formatWan(rp.confirmed_repaid_sum) + '</td>' +
+          '<td class="num"><strong style="color:var(--primary)">' + rateVal + '</strong></td>' +
+          '<td><span class="badge ' + pubBadge + '">' + escapeHtml(rp.publish_status) + '</span></td>' +
           '<td>' +
             '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs" onclick="openReportDrawer(\'' + escapeHtml(rp.report_id) + '\')">公式与明细</button>' +
+              '<button class="btn btn-xs" onclick="openReportDrawer(\'' + escapeHtml(rp.report_id) + '\')">查看</button>' +
               (rp.publish_status !== "已授权发布"
-                ? '<button class="btn btn-xs btn-primary" onclick="publishReport(\'' + escapeHtml(rp.report_id) + '\')">授权签发</button>'
+                ? '<button class="btn btn-xs btn-primary" onclick="publishReport(\'' + escapeHtml(rp.report_id) + '\')">签发</button>'
                 : '') +
             '</div>' +
           '</td>' +
@@ -3064,11 +3481,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           '<div><div class="kv-item-label">已对账确认实收分子</div><div class="kv-item-val num" style="color:var(--success)">' + formatMoney(rp.confirmed_repaid_sum) + '</div></div>' +
           '<div><div class="kv-item-label">未对账挂账（不计入正式回款率）</div><div class="kv-item-val num" style="color:var(--warning)">' + formatMoney(rp.pending_repaid_sum) + '</div></div>' +
         '</div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">口径公式说明与签发校验</div></div><div class="card-body">' +
-          '<p style="margin-bottom:8px"><strong>口径解释：</strong>' + escapeHtml(rp.formula_desc) + '</p>' +
-          '<p style="margin-bottom:8px"><strong>当前发布状态：</strong>' + escapeHtml(rp.publish_status) + '</p>' +
+        '<div class="drawer-section"><div class="drawer-section-title">口径公式与签发状态</div>' +
+          '<p style="margin-bottom:8px"><strong>口径说明：</strong>' + escapeHtml(rp.formula_desc) + '</p>' +
+          '<p style="margin-bottom:8px"><strong>发布状态：</strong>' + escapeHtml(rp.publish_status) + '</p>' +
           '<p><strong>签发责任人：</strong>' + escapeHtml(rp.publisher) + '（' + escapeHtml(rp.published_at) + '）</p>' +
-        '</div></div>';
+        '</div>';
 
       const footerHtml =
         (rp.publish_status !== "已授权发布"
@@ -3131,72 +3548,52 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         "请输入自然语言查询（如『江苏银行 7-9月 本金口径 回款率』或『海尔消金 总额口径』），系统将自动核对项目、期间、指标口径与采信版本四要素并输出跨期趋势。"
       );
 
-      let html = '<div class="sandbox-bar" style="flex-direction:column;align-items:stretch;gap:12px">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
-          '<div style="flex:1;min-width:260px">' +
-            '<div style="font-weight:700;font-size:14px;color:var(--primary)">历史数据自然语言查询、四要素澄清与跨期同口径比对</div>' +
-            '<div style="font-size:12.5px;color:var(--text-secondary);margin-top:4px">' + escapeHtml(queryBanner) + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sandbox-controls" style="justify-content:flex-start">' +
-          '<input type="text" id="histNlQueryInput" class="text-input" style="min-width:260px;flex:1" placeholder="输入自然语言查询，如：江苏银行 7到9月 本金口径 回款率..." value="' + escapeHtml(appState.historyQueryInput) + '" />' +
-          '<select id="histQueryAdoption" class="select-input">' +
-            '<option value="monthly_final" ' + (appState.historyAdoptVer === "monthly_final" ? "selected" : "") + '>采信版本：对账后月报终版（正式结算基准）</option>' +
-            '<option value="daily_process" ' + (appState.historyAdoptVer === "daily_process" ? "selected" : "") + '>采信版本：对账前日报过程口径（仅内部参考）</option>' +
-          '</select>' +
-          '<select id="histQueryCaliber" class="select-input">' +
-            '<option value="principal" ' + (appState.historyCompareCaliber === "principal" ? "selected" : "") + '>对比口径：统一按委案本金重算</option>' +
-            '<option value="total" ' + (appState.historyCompareCaliber === "total" ? "selected" : "") + '>对比口径：统一按委案总额(含息费)重算</option>' +
-          '</select>' +
-          '<button class="btn btn-primary" onclick="runHistoricalQueryCheck()">执行澄清与同口径重算</button>' +
-        '</div>' +
-      '</div>';
+      let html = '<div class="filter-row" style="gap:10px">' +
+        '<input type="text" id="histNlQueryInput" class="text-input" style="min-width:260px;flex:1;max-width:none" placeholder="查询历史指标，如：江苏银行 7到9月 本金口径 回款率..." value="' + escapeHtml(appState.historyQueryInput) + '" />' +
+        '<select id="histQueryAdoption" class="select-input">' +
+          '<option value="monthly_final" ' + (appState.historyAdoptVer === "monthly_final" ? "selected" : "") + '>对账后月报终版</option>' +
+          '<option value="daily_process" ' + (appState.historyAdoptVer === "daily_process" ? "selected" : "") + '>对账前日报过程版</option>' +
+        '</select>' +
+        '<select id="histQueryCaliber" class="select-input">' +
+          '<option value="principal" ' + (appState.historyCompareCaliber === "principal" ? "selected" : "") + '>委案本金口径</option>' +
+          '<option value="total" ' + (appState.historyCompareCaliber === "total" ? "selected" : "") + '>委案总额口径</option>' +
+        '</select>' +
+        '<button class="btn btn-primary" onclick="runHistoricalQueryCheck()">查询对比</button>' +
+      '</div>' +
+      (appState.historyQueryResult ? '<div style="margin-bottom:14px;padding:10px 14px;background:var(--primary-light);border-radius:8px;color:var(--text-main);font-size:13px">' + escapeHtml(appState.historyQueryResult) + '</div>' : '');
 
       // SVG 跨月趋势折线图
       const trendPoints = archives.map(function(a) {
         const val = appState.historyCompareCaliber === "total" ? a.recalculated_rate_total : a.recalculated_rate_principal;
         return { label: a.period_month + " (" + a.project_name.split("·")[0] + ")", value: val };
       });
-      html += '<div class="card"><div class="card-header"><div class="card-title-group">' +
-        '<div class="card-title">跨期同口径重算趋势图（' + (appState.historyCompareCaliber === "total" ? "委案总额口径" : "委案本金口径") + '）</div>' +
-        '<div class="card-subtitle">已将不同历史时期的口径差异统一折算至同一基准，消除同比/环比失真</div></div></div>' +
-        '<div class="card-body">' + renderSvgLineChart(trendPoints, "历史归档期回款率变化曲线 (%)") + '</div></div>';
+      html += '<div class="card"><div class="card-header"><div class="card-title">跨期同口径重算趋势（' + (appState.historyCompareCaliber === "total" ? "委案总额口径" : "委案本金口径") + '）</div></div>' +
+        '<div class="card-body">' + renderSvgLineChart(trendPoints, "历史归档期回款率 (%)") + '</div></div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">历史归档快照与跨周期同口径可比性重算表</div>' +
-            '<div class="card-subtitle">保留历史各月原始口径版本，同时支持按现行『委案本金口径』或『委案总额口径』一键重算</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">历史归档与跨期重算</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>归档编号 / 月份</th>' +
-                '<th>所属甲方专案</th>' +
-                '<th>当时生效规则版本与口径</th>' +
-                '<th>案件户数 / 委案本金</th>' +
-                '<th>已确认总回款</th>' +
-                '<th>原始归档回款率</th>' +
-                '<th>按现行【本金口径】重算</th>' +
-                '<th>按现行【总额口径】重算</th>' +
-                '<th>跨期可比性说明</th>' +
+                '<th>归档月份</th>' +
+                '<th>所属专案</th>' +
+                '<th>规则版本</th>' +
+                '<th>已确认回款</th>' +
+                '<th>本金口径重算</th>' +
+                '<th>总额口径重算</th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>';
 
       archives.forEach(function(a) {
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(a.archive_id) + '</strong><div class="cell-muted">' + escapeHtml(a.period_month) + '</div></td>' +
-          '<td>' + escapeHtml(a.project_name) + '</td>' +
-          '<td><span class="badge badge-neutral">' + escapeHtml(a.rule_version) + '</span><div class="cell-muted">' + escapeHtml(a.caliber_used) + '</div></td>' +
-          '<td class="num">' + a.cases_count + ' 户 / ' + formatWan(a.principal_total) + '</td>' +
+          '<td class="num"><strong>' + escapeHtml(a.period_month) + '</strong></td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(a.project_name) + '</td>' +
+          '<td>' + escapeHtml(a.rule_version) + '</td>' +
           '<td class="num" style="color:var(--success);font-weight:600">' + formatWan(a.recovered_total) + '</td>' +
-          '<td class="num">' + a.raw_recovery_rate.toFixed(2) + '%</td>' +
           '<td class="num"><strong style="color:var(--primary)">' + a.recalculated_rate_principal.toFixed(2) + '%</strong></td>' +
           '<td class="num">' + a.recalculated_rate_total.toFixed(2) + '%</td>' +
-          '<td style="max-width:300px">' + escapeHtml(a.comparability_note) + '</td>' +
         '</tr>';
       });
 
@@ -3247,24 +3644,39 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderDueDiligenceSubView() {
       const tasks = (appState.data.due_diligence_tasks || []).filter(matchesGlobalFilter);
-      let html = '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">新进尽调资料历史匹配、缺项标注与逐户冲突核对台账</div>' +
-            '<div class="card-subtitle">严格区分『准确命中』『多候选冲突待核』『未命中或无权限』三类结果；多候选记录须逐户人工裁定，未命中严禁编造事实</div>' +
-          '</div>' +
-        '</div>' +
+      let exactTotal = 0, candTotal = 0, unmatchTotal = 0;
+      tasks.forEach(function(dd) {
+        exactTotal += Number(dd.exact_hit_count || dd.matched_history_count || 0);
+        candTotal += Number(dd.multi_candidate_count || 0);
+        unmatchTotal += Number(dd.unmatched_count || 0);
+      });
+      const ddDonut = [
+        { label: "准确命中历史", value: exactTotal, color: "#16A34A" },
+        { label: "多候选冲突待核", value: candTotal, color: "#D97706" },
+        { label: "未命中/无历史记录", value: unmatchTotal, color: "#64748B" }
+      ];
+      const ddBars = tasks.map(function(dd) {
+        return { label: dd.dd_id, value: Number(dd.sample_count || 0), color: "#4F46E5" };
+      });
+
+      let html = '<div class="chart-grid-2">' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">尽调历史匹配构成</div></div>' +
+          '<div class="card-body">' + renderSvgDonutChart(ddDonut, String(exactTotal + candTotal + unmatchTotal), "总样本户数", null) + '</div></div>' +
+        '<div class="card" style="margin-bottom:0"><div class="card-header"><div class="card-title">各批次尽调样本规模</div></div>' +
+          '<div class="card-body">' + renderSvgHorizontalBarChart(ddBars, 0, " 户", null) + '</div></div>' +
+      '</div>';
+
+      html += '<div class="card">' +
+        '<div class="card-header"><div class="card-title">尽调资料历史匹配台账</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>尽调单号 / 日期</th>' +
-                '<th>尽调资料名称 / 甲方机构</th>' +
-                '<th>样本规模 / 本金总额</th>' +
-                '<th>三类匹配结果明细</th>' +
-                '<th>原始字段与历史补充字段标注</th>' +
-                '<th>仍缺失或待核实项</th>' +
-                '<th>转交下一环节条件</th>' +
+                '<th>尽调单号</th>' +
+                '<th>资料名称</th>' +
+                '<th>样本规模</th>' +
+                '<th>命中 / 待核 / 未命中</th>' +
+                '<th>流转条件</th>' +
                 '<th>状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -3274,28 +3686,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       tasks.forEach(function(dd) {
         const stBadge = dd.status === "已完成整理可流转" ? "badge-success" : "badge-warning";
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(dd.dd_id) + '</strong><div class="cell-muted">' + escapeHtml(dd.upload_date) + '</div></td>' +
-          '<td><strong>' + escapeHtml(dd.package_name) + '</strong><div class="cell-muted">' + escapeHtml(dd.client_institution) + '</div></td>' +
+          '<td class="num"><strong>' + escapeHtml(dd.dd_id) + '</strong></td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(dd.package_name) + '">' + escapeHtml(dd.package_name) + '</td>' +
           '<td class="num">' + dd.sample_count + ' 户 / ' + formatWan(dd.principal_sum) + '</td>' +
-          '<td class="num">' +
-            '<div><span class="badge badge-success">准确命中 ' + (dd.exact_hit_count || dd.matched_history_count) + ' 户</span></div>' +
-            '<div style="margin-top:4px"><span class="badge ' + ((dd.multi_candidate_count || 0) > 0 ? 'badge-warning' : 'badge-neutral') + '">多候选待核 ' + (dd.multi_candidate_count || 0) + ' 户</span> ' +
-            '<span class="badge badge-neutral">未命中 ' + (dd.unmatched_count || 0) + ' 户</span></div>' +
-          '</td>' +
-          '<td style="max-width:240px">' +
-            '<div><strong>原始：</strong><span class="cell-muted">' + escapeHtml(dd.original_fields || "") + '</span></div>' +
-            '<div style="margin-top:3px"><strong>补充：</strong><span class="cell-muted">' + escapeHtml(dd.supplemented_fields || "") + '</span></div>' +
-          '</td>' +
-          '<td style="max-width:220px">' + escapeHtml(dd.missing_pending_fields || "") + '</td>' +
-          '<td><strong style="color:' + (dd.status === "已完成整理可流转" ? "var(--success)" : "var(--warning)") + '">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</strong></td>' +
+          '<td class="num">' + (dd.exact_hit_count || dd.matched_history_count) + ' / <strong style="color:var(--warning)">' + (dd.multi_candidate_count || 0) + '</strong> / ' + (dd.unmatched_count || 0) + '</td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</td>' +
           '<td><span class="badge ' + stBadge + '">' + escapeHtml(dd.status) + '</span></td>' +
-          '<td>' +
-            '<div style="display:flex;gap:6px">' +
-              '<button class="btn btn-xs btn-primary" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">' +
-                (dd.status !== "已完成整理可流转" ? "逐户核对冲突" : "查阅整理报告") +
-              '</button>' +
-            '</div>' +
-          '</td>' +
+          '<td><button class="btn btn-xs btn-primary" onclick="openDueDiligenceDrawer(\'' + escapeHtml(dd.dd_id) + '\')">' +
+            (dd.status !== "已完成整理可流转" ? "逐户核对" : "查看") +
+          '</button></td>' +
         '</tr>';
       });
 
@@ -3310,43 +3709,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let conflictHtml = "";
       const cands = dd.conflict_candidates || [];
       if (cands.length > 0) {
-        conflictHtml = '<div class="card"><div class="card-header"><div class="card-title">多候选冲突逐户核对裁定明细（严禁仅按相似度自动合并）</div></div><div class="card-body">';
+        conflictHtml = '<div class="drawer-section"><div class="drawer-section-title">多候选冲突逐户核对</div>';
         cands.forEach(function(cf) {
           conflictHtml += '<div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#F8FAFC">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-              '<strong>' + escapeHtml(cf.sample_debtor) + '（' + escapeHtml(cf.sample_city) + ' · 本金 ' + formatMoney(cf.sample_principal) + '）</strong>' +
+              '<strong>' + escapeHtml(cf.sample_debtor) + '（' + escapeHtml(cf.sample_city) + ' · ' + formatMoney(cf.sample_principal) + '）</strong>' +
               '<span class="badge ' + (cf.resolution === "待核实" ? "badge-warning" : "badge-success") + '">' + escapeHtml(cf.resolution) + '</span>' +
             '</div>' +
-            '<div class="cell-muted" style="margin-bottom:4px">• 候选 A：' + escapeHtml(cf.candidate_a) + '</div>' +
-            '<div class="cell-muted" style="margin-bottom:8px">• 候选 B：' + escapeHtml(cf.candidate_b) + '</div>' +
+            '<div class="cell-muted" style="margin-bottom:4px">候选 A：' + escapeHtml(cf.candidate_a) + '</div>' +
+            '<div class="cell-muted" style="margin-bottom:8px">候选 B：' + escapeHtml(cf.candidate_b) + '</div>' +
             (hasPermission("dd_evaluate") && cf.resolution === "待核实"
               ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选A\')">确认为候选 A</button>' +
-                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选B\')">确认为候选 B</button>' +
-                  '<button class="btn btn-xs" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'判定均不匹配(留空)\')">均不匹配(保持留空)</button>' +
+                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选A\')">匹配候选 A</button>' +
+                  '<button class="btn btn-xs btn-primary" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'确认匹配候选B\')">匹配候选 B</button>' +
+                  '<button class="btn btn-xs" onclick="resolveSingleConflictCandidate(\'' + escapeHtml(dd.dd_id) + '\', \'' + escapeHtml(cf.conflict_id) + '\', \'判定均不匹配(留空)\')">均不匹配(留空)</button>' +
                 '</div>'
               : '') +
           '</div>';
         });
-        conflictHtml += '</div></div>';
+        conflictHtml += '</div>';
       }
 
       const bodyHtml =
         '<div class="kv-grid">' +
           '<div><div class="kv-item-label">尽调资料批次</div><div class="kv-item-val">' + escapeHtml(dd.package_name) + '</div></div>' +
-          '<div><div class="kv-item-label">甲方委托机构</div><div class="kv-item-val">' + escapeHtml(dd.client_institution) + '</div></div>' +
-          '<div><div class="kv-item-label">准确命中 / 多候选待核 / 未命中</div><div class="kv-item-val num">' +
-            (dd.exact_hit_count || dd.matched_history_count) + ' 户 / ' + (dd.multi_candidate_count || 0) + ' 户 / ' + (dd.unmatched_count || 0) + ' 户' +
+          '<div><div class="kv-item-label">甲方机构</div><div class="kv-item-val">' + escapeHtml(dd.client_institution) + '</div></div>' +
+          '<div><div class="kv-item-label">准确命中 / 待核 / 未命中</div><div class="kv-item-val num">' +
+            (dd.exact_hit_count || dd.matched_history_count) + ' / ' + (dd.multi_candidate_count || 0) + ' / ' + (dd.unmatched_count || 0) +
           '</div></div>' +
-          '<div><div class="kv-item-label">下游流转条件判定</div><div class="kv-item-val" style="color:var(--primary)">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</div></div>' +
+          '<div><div class="kv-item-label">流转条件</div><div class="kv-item-val" style="color:var(--primary)">' + escapeHtml(dd.handoff_status || dd.estimated_recovery_range) + '</div></div>' +
         '</div>' +
         conflictHtml +
-        '<div class="card"><div class="card-header"><div class="card-title">尽调资料信息来源分层与缺项核实说明</div></div><div class="card-body">' +
-          '<p style="margin-bottom:10px"><strong>1. 来自原始尽调资料字段：</strong>' + escapeHtml(dd.original_fields || "") + '</p>' +
-          '<p style="margin-bottom:10px"><strong>2. 来自历史档案库准确命中补充：</strong>' + escapeHtml(dd.supplemented_fields || "") + '</p>' +
-          '<p style="margin-bottom:10px"><strong>3. 仍缺失或待人工核实字段（未命中严禁拼接）：</strong>' + escapeHtml(dd.missing_pending_fields || "") + '</p>' +
-          '<p><strong>4. 报告整理结论：</strong>' + escapeHtml(dd.summary_conclusion) + '</p>' +
-        '</div></div>';
+        '<div class="drawer-section"><div class="drawer-section-title">来源分层与缺项说明</div>' +
+          '<p style="margin-bottom:8px"><strong>原始字段：</strong>' + escapeHtml(dd.original_fields || "") + '</p>' +
+          '<p style="margin-bottom:8px"><strong>历史补充：</strong>' + escapeHtml(dd.supplemented_fields || "") + '</p>' +
+          '<p style="margin-bottom:8px"><strong>缺失与待核：</strong>' + escapeHtml(dd.missing_pending_fields || "") + '</p>' +
+          '<p><strong>整理结论：</strong>' + escapeHtml(dd.summary_conclusion) + '</p>' +
+        '</div>';
 
       const footerHtml =
         (dd.status !== "已完成整理可流转" && hasPermission("dd_evaluate")
@@ -3407,30 +3806,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function renderRulesConfigSubView() {
       const rules = (appState.data.rule_configs || []).filter(matchesGlobalFilter);
       let html = '<div class="filter-row">' +
-        '<div class="cell-muted">支持接入新甲方专案，以及独立配置主键去重、同名异义映射、准入阻断与回款率公式（含版本留痕）。</div>' +
+        '<div></div>' +
         '<div style="display:flex;gap:8px">' +
-          (hasPermission("all") ? '<button class="btn" onclick="openNewProjectModal()">+ 接入新甲方专案</button>' : '') +
-          (hasPermission("all") ? '<button class="btn btn-primary" onclick="openNewRuleModal()">+ 新增项目规则配置</button>' : '') +
+          (hasPermission("all") ? '<button class="btn" onclick="openNewProjectModal()">+ 接入新专案</button>' : '') +
+          (hasPermission("all") ? '<button class="btn btn-primary" onclick="openNewRuleModal()">+ 新增规则</button>' : '') +
         '</div>' +
       '</div>';
 
       html += '<div class="card">' +
-        '<div class="card-header">' +
-          '<div class="card-title-group">' +
-            '<div class="card-title">项目规则配置中心与版本变更留痕</div>' +
-            '<div class="card-subtitle">任何口径或清洗规则调整均绑定版本号，支持一键停用/回退并保留变更原因</div>' +
-          '</div>' +
-        '</div>' +
+        '<div class="card-header"><div class="card-title">项目规则配置与版本台账</div></div>' +
         '<div class="table-wrap">' +
           '<table class="data-table">' +
             '<thead>' +
               '<tr>' +
-                '<th>规则编号 / 版本</th>' +
-                '<th>所属甲方专案</th>' +
-                '<th>规则分类</th>' +
-                '<th>规则名称与表达式定义</th>' +
-                '<th>生效日期 / 维护人</th>' +
-                '<th>变更原因留痕</th>' +
+                '<th>规则编号</th>' +
+                '<th>所属专案</th>' +
+                '<th>规则名称</th>' +
+                '<th>版本</th>' +
+                '<th>生效日期</th>' +
                 '<th>状态</th>' +
                 '<th>操作</th>' +
               '</tr>' +
@@ -3439,16 +3832,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       rules.forEach(function(cfg) {
         html += '<tr>' +
-          '<td class="num"><strong>' + escapeHtml(cfg.config_id) + '</strong><div class="cell-muted">版本 ' + escapeHtml(cfg.version) + '</div></td>' +
-          '<td>' + escapeHtml(cfg.project_name) + '</td>' +
-          '<td><span class="badge badge-indigo">' + escapeHtml(cfg.config_category) + '</span></td>' +
-          '<td><strong>' + escapeHtml(cfg.rule_name) + '</strong><div class="cell-muted num" style="margin-top:3px">' + escapeHtml(cfg.rule_expression) + '</div></td>' +
-          '<td class="num">' + escapeHtml(cfg.effective_date) + '<div class="cell-muted">' + escapeHtml(cfg.updated_by) + '</div></td>' +
-          '<td style="max-width:260px">' + escapeHtml(cfg.change_reason) + '</td>' +
+          '<td class="num"><strong>' + escapeHtml(cfg.config_id) + '</strong></td>' +
+          '<td class="table-cell-ellipsis">' + escapeHtml(cfg.project_name) + '</td>' +
+          '<td class="table-cell-ellipsis" title="' + escapeHtml(cfg.rule_expression) + '">' + escapeHtml(cfg.rule_name) + '</td>' +
+          '<td class="num">' + escapeHtml(cfg.version) + '</td>' +
+          '<td class="num">' + escapeHtml(cfg.effective_date) + '</td>' +
           '<td><span class="badge ' + (cfg.status === "生效中" ? "badge-success" : "badge-neutral") + '">' + escapeHtml(cfg.status) + '</span></td>' +
           '<td>' +
             (hasPermission("all")
-              ? '<button class="btn btn-xs" onclick="toggleRuleStatus(\'' + escapeHtml(cfg.config_id) + '\')">' + (cfg.status === "生效中" ? "停用/回退" : "重新启用") + '</button>'
+              ? '<button class="btn btn-xs" onclick="toggleRuleStatus(\'' + escapeHtml(cfg.config_id) + '\')">' + (cfg.status === "生效中" ? "停用" : "启用") + '</button>'
               : '<span class="cell-muted">只读</span>') +
           '</td>' +
         '</tr>';
@@ -3672,6 +4064,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       loadInitialState();
       initSelectors();
       renderCurrentModule();
+      // 点击页面空白处自动收起左下角账号角色弹窗
+      document.addEventListener("click", function(e) {
+        const pop = document.getElementById("accountPopover");
+        if (pop && pop.classList.contains("open") && !e.target.closest(".sidebar-footer")) {
+          pop.classList.remove("open");
+        }
+      });
     });
   </script>
 </body>
