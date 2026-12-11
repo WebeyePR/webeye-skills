@@ -25,6 +25,7 @@
 | [**change-watch** (变更雷达)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/change-watch) | ✅ 生产可用 | 中 | 高 | 监控指定目标（公司/产品线/模型）的变更并沉淀为可查询的变更流水。 |
 | [**market-intel** (市场情报雷达)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/market-intel) | 🚧 开发中 | 高 | 高 | 监控 AI/电商/游戏行业动态并发现潜在客户：融资/招聘等事实聚合企业档案，多条件规则匹配打分，飞书简报与线索推送。 |
 | [**client-demo-generator** (客户业务系统 Demo 生成器)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/client-demo-generator) | ✅ 生产可用 | 高 | 高 | 面向客户方案演示与 PoC 验收交付场景，深度解析客户需求文档（PRD/业务流程图/样本表），自动构建清爽现代浅色 SaaS 风格、零废话噪音、含高关联真实业务数据与完整闭环交互的纯 Web 业务系统 Demo。 |
+| [**google-course-automator** (Google Skills 课程自动化助手)](https://github.com/WebeyePR/webeye-skills/tree/main/skills/google-course-automator) | ✅ 生产可用 | 中 | 高 | 接管已登录浏览器自动推进 Google Skills（`skills.google`）课程与 Skillshop 考试：视频标记完成、Quiz 读题作答与重考、Lab/文档跳过、进度读取及 GEAR 权益/点数只读诊断。 |
 
 ## 外部常用技能 (第三方)
 
