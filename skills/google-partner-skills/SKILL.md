@@ -1,11 +1,11 @@
 ---
-name: google-skills
-description: 在内置浏览器中完成或续做 Google Skills for Partners（partner.skills.google）和 Google Skills（www.skills.google）的学习路径、课程、视频、文档、Quiz 与实操实验。用于“刷课”“接着做下一个实验”“检查哪项没得分”“把这个 Lab 做到 100 分”等请求。普通 Google Cloud 项目运维、课程介绍和日报不触发。
-version: 1.0.0
+name: google-partner-skills
+description: 在内置浏览器中完成或续做 Google Skills for Partners（partner.skills.google）的学习路径、课程、视频、文档、Quiz 与实操实验。也支持用户指定的 www.skills.google 课程。用于合作伙伴课程的“刷课”“接着做下一个实验”“检查哪项没得分”“把这个 Lab 做到 100 分”等请求。普通 Google Cloud 项目运维、课程介绍和日报不触发。
+version: 1.1.0
 author: Webeye CSBU Team
 ---
 
-# Google Skills 课程助手
+# Google Skills for Partners 课程助手
 
 默认使用内置浏览器（IAB），直接从用户指定的范围开始。自行处理课程导航、做题、实验和进度检查。用户有新的范围、顺序或浏览器偏好时，以最新指示为准。
 

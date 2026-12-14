@@ -1,4 +1,4 @@
-# Google Skills 实验操作与评分排查
+# Google Skills for Partners 实验操作与评分排查
 
 ## 开始或续做
 
