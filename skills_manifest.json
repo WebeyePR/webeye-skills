@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Webeye CSBU AI Skills 全局技能元数据注册表",
-  "generated_at": "2026-12-14 11:01:30",
+  "generated_at": "2026-12-14 11:09:51",
   "total_skills": 19,
   "skills": [
     {
@@ -413,12 +413,12 @@
       "total_lines": 2244
     },
     {
-      "name": "google-skills",
-      "path": "skills/google-skills",
+      "name": "google-partner-skills",
+      "path": "skills/google-partner-skills",
       "has_skill_md": true,
-      "title": "Google Skills 课程助手",
-      "description": "在内置浏览器中完成或续做 Google Skills for Partners（partner.skills.google）和 Google Skills（www.skills.google）的学习路径、课程、视频、文档、Quiz 与实操实验。用于“刷课”“接着做下一个实验”“检查哪项没得分”“把这个 Lab 做到 100 分”等请求。普通 Google Cloud 项目运维、课程介绍和日报不触发。",
-      "version": "1.0.0",
+      "title": "Google Skills for Partners 课程助手",
+      "description": "在内置浏览器中完成或续做 Google Skills for Partners（partner.skills.google）的学习路径、课程、视频、文档、Quiz 与实操实验。也支持用户指定的 www.skills.google 课程。用于合作伙伴课程的“刷课”“接着做下一个实验”“检查哪项没得分”“把这个 Lab 做到 100 分”等请求。普通 Google Cloud 项目运维、课程介绍和日报不触发。",
+      "version": "1.1.0",
       "author": "Webeye CSBU Team",
       "license": "MIT",
       "alwaysActive": false,
