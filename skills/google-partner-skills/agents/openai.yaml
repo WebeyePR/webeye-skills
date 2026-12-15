@@ -1,4 +1,4 @@
 interface:
   display_name: "Google Skills for Partners 课程助手"
   short_description: "在内置浏览器续做 partner.skills.google 课程、测验和实验，逐项核对得分"
-  default_prompt: "用 $google-partner-skills 连续完成当前课程，跳过已完成项，自行登录临时学生账号、连接实验终端并排障，实验以满分为目标，最后核对课程进度。"
+  default_prompt: "用 $google-partner-skills 连续完成当前课程，跳过已完成项，自行处理临时学生登录、实验终端、课程要求的项目配置、部署和评分，遇到问题先排障，只在必须由我参与时打断，最后核对课程进度。"
