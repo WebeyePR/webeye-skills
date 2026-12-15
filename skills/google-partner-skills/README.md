@@ -25,7 +25,7 @@
 **继续学习路径**（将链接换成自己的学习路径）
 
 ```text
-$google-partner-skills 继续完成 https://partner.skills.google/paths/83 ，跳过已完成项，只做必修活动。
+$google-partner-skills 继续完成 https://partner.skills.google/paths/83 ，只做未完成的必修活动。请直接用各实验配发的临时学生账号登录官方控制台，授权同一账号的 Cloud Shell 执行课程命令。
 ```
 
 **完成指定课程的实验**
