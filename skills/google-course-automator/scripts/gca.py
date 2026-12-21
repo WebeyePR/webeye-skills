@@ -580,13 +580,17 @@ def cmd_quiz_read(args):
     body = ev(c, "document.body?document.body.innerText.slice(0,1200):''", '') or ''
     score = None
     import re as _re
-    m = _re.search(r'Your score:\s*(\d+)%', body)
+    m = _re.search(r'(?:Your score:|得分)[:：]?\s*(\d+)', body)
     if m:
         score = int(m.group(1))
     status = 'answering'
     if score is not None:
         status = 'result_page'
-    elif 'Start quiz' in body:
+    elif ('Start quiz' in body or '开始测验' in body
+          or ev(c, "!!document.querySelector('a.start-button')", False)):
+        # 2026-12-21 实测：partner 平台中文 locale 的未开始页只显示「开始测验」，
+        # 没有英文 Start quiz；仅按英文文案判断会把未开始页误判为 answering，
+        # 导致 --retake 不点开始、读到 0 题（课程 1157 的 584424 即此坑）。
         status = 'not_started'
     prep = 'NONE'
     if args.retake and status in ('result_page', 'not_started'):
@@ -648,7 +652,7 @@ def cmd_quiz_answer(args):
     SUBMIT = r"""(function(){let b=null;function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.submit-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);if(!b)return 'NO';b.scrollIntoView({block:'center'});b.click();return 'SUBMITTED';})()"""
     sub = ev(c, SUBMIT, 'NO')
     time.sleep(4)
-    RESULT = r"""(function(){let r=[];function w(root,d){if(d>18)return;root.querySelectorAll('*').forEach(e=>{if(e.children.length===0){let t=(e.textContent||'').trim();if(/Your score:|Passing score:|passed|Congrat|Unfortunately|Not passed|correct|incorrect/i.test(t)&&t.length<160)r.push(t);}if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);return JSON.stringify([...new Set(r)].slice(0,25));})()"""
+    RESULT = r"""(function(){let r=[];function w(root,d){if(d>18)return;root.querySelectorAll('*').forEach(e=>{if(e.children.length===0){let t=(e.textContent||'').trim();if(/Your score:|Passing score:|passed|Congrat|Unfortunately|Not passed|correct|incorrect|得分|分数|通过|及格|正确|错误|答对|答错|恭喜|很遗憾|未通过/i.test(t)&&t.length<160)r.push(t);}if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);return JSON.stringify([...new Set(r)].slice(0,25));})()"""
     result = evj(c, RESULT, [])
     seq = evj(c, LIN_JS, [])
     # 提取结果页每题的对错反馈（Correct:: / Incorrect::）

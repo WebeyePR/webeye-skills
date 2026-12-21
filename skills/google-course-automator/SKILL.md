@@ -19,14 +19,14 @@ description: Google Skills 课程自动化助手。当用户发来 skills.google
 - 读取路径/课程的完成进度、活动清单、未通过 Quiz 清单
 - 只读诊断权益状态（点数余额 / GEAR 会员 / 开发者资料是否公开）→ `entitlement`
 - 引导用户完成 GEAR 官方入会（填资料、设为公开）以开通每月 35 免费点数——见 Phase 4
-- 有有效点数/令牌且用户授权时，在无痕上下文真实操作 Lab 并逐项点"检查我的进度"验证
+- 有有效点数/令牌且用户授权时，真实完成 Lab：开始实验 → 读面板临时凭据 → 独立 Chrome 登录 → 隔离 gcloud 授权 → 命令行/控制台执行任务 → 逐项"检查我的进度"到 100/100 → 结束实验释放资源（实测 GSP1040 100/100，见 Phase 4 Step 6）
 - 在**用户本人账号、本人在场、明确知情授权**前提下，辅助 Google Skillshop（`skillshop.exceedlms.com`）正式 Credential 结业考试：逐题联网核实官方文档后给出候选答案、由用户逐题确认、登录密码由用户本人输入、提交前逐题复核——见 Phase 5
 
 **不能**（硬边界，任何情况下都不做）：
 
 - 不伪造请求、不改后台数据、不直接改 `isComplete`/分数
 - 不为**他人**代考、不提供或使用泄题/灰产答案、不绕过监考、不伪造身份；不满足"本人账号 + 本人在场 + 明确知情授权 + 每题联网核实 + 关键步骤本人确认"全部条件时，一律拒绝正式 Credential 考试辅助（口径见 Phase 5 与 L5 第 5 条）
-- Lab（动手实验）需在真实 GCP 环境里完成计时任务，通常还消耗实验点数/令牌；无有效点数/令牌、或未获用户明确授权购买时**不能启动**，更不能用脚本伪造完成。若用户提供令牌并授权，可在无痕上下文里真实操作、逐项点“检查我的进度”验证
+- Lab（动手实验）需在真实 GCP 环境里完成计时任务，通常还消耗实验点数/令牌；无有效点数/令牌、或未获用户明确授权购买时**不能启动**，更不能用脚本伪造完成。获授权后按 Phase 4 Step 6 真实操作、逐项点"检查我的进度"验证；实验临时账号/密码不写入技能或笔记，gcloud 凭证用隔离目录并在结束后清理
 - 不改动用户日常 Chrome 的默认 profile 数据；优先复用已登录/已授权的页面或调试实例，必要时才用独立 profile（只复制登录态，不改源文件）
 
 ---
@@ -42,6 +42,7 @@ description: Google Skills 课程自动化助手。当用户发来 skills.google
 | Quiz 题目 | 题干 `QL-ITEM-STEM`，选项 `md-radio`(单选)/`md-checkbox`(多选)，**都在 Shadow DOM 里**；`aria-label` 是选项文本 | 递归遍历（脚本已封装）          |
 | Quiz 提交 | 提交按钮是 `ql-button.submit-button`，**不是 Next**（Next 只是翻题）                                       | `quiz-answer` 自动点    |
 | Quiz 重排 | 每次 Retake，题目顺序和选项顺序都**重新随机**                                                                 | 按题干关键词+选项文本定位，不按位置   |
+| Lab 页  | `ql-lab-header`（属性 `labcontrolbutton/labtimer/labtitle/chips`，shadow 内 `ql-button.title-card` 为开始/结束）；临时凭据在 `ql-copyable-input`（邮箱/密码/项目）；检查按钮 `ql-button.js-show-run-step-button`；总分 `.js-lab-assessment-total-score` | `lab_helper.py`（start/check/end） |
 
 **三条铁律**（违反必出错）：
 
@@ -110,7 +111,7 @@ python3 <skill>/scripts/gca.py browser-detect --session-tools "mcp__browser__bro
 3. 轮询 `curl http://127.0.0.1:9333/json/version` 直到 200。
 
 - 🔴 CHECKPOINT：`browser-check` 返回 `ok:true`（或用 MCP 成功读到页面 DOM），且课程页能看到登录态，再继续 Phase 1。若读活动返回 NO_MENU / 要求登录，提示用户重新登录一次。
-- 端口被占用或非标准服务时：设置 `GCA_PORT=9334`，或每条命令加 `--port 9334`（所有子命令都支持）。换端口后启动与后续命令必须一致。
+- 端口被占用或非标准服务时：设置 `GCA_PORT=9334`，或每条命令加 `--port 9334`（除只读探测 `browser-detect` 外均支持）。换端口后启动与后续命令必须一致。
 - 若用 MCP 而非 gca.py 做操作，仍沿用 L2 的 DOM/Quiz 机制与 L5 黑名单；MCP 无法执行递归 JS 时不要硬凑，回落到 gca.py + CDP。
 
 ### Phase 1 — 理解任务范围
@@ -203,7 +204,7 @@ python3 <skill>/scripts/gca.py quiz-read "<quiz URL>" --retake
 python3 <skill>/scripts/gca.py quiz-answer "<quiz URL>" @/tmp/answers.json
 ```
 
-- 脚本自动：进答题态 → 两轮点选（防异步漏点）→ 点 Submit → 读分数与反馈。
+- 脚本自动：进答题态 → 三轮点选（防异步漏点，脚本 `CLICK_JS_TMPL` 固定 3 轮）→ 点 Submit → 读分数与反馈。
 - 🔴 CHECKPOINT：检查返回的 `result` 里 `Your score` 是否 ≥ `Passing score`。没过 → 看 `result` 中的 Correct/Incorrect 反馈和 `feedback_questions`，定位选错的题，修正答案 JSON 后重跑（`quiz-answer` 会自动 Retake）。可无限重试。
 - 常见坑：多选题少选一项也能过线但非满分；若要满分，核对每个正确项都在 `opts` 里。
 - **Retake 时序坑（实测）**：`quiz-answer` 内置 Retake 只等 2.5s，慢网络下结果页 retake 按钮未渲染 → `prep=NONE` → 在结果页直接提交旧答案（`clicked=[]`, `notfound=[]`），反馈是旧的、不可信。判定信号：返回里 `prep:"NONE"` 且 `clicked:[]`。此时改用**单连接作答脚本** `<skill>/scripts/quiz_answer_stable.py`（思路：一个 CDP 连接内 `goto`→显式点 `ql-button.retake-button`→轮询题目渲染→三轮点选→提交→读反馈，**全程不重复 goto**，避免覆盖 retake 状态）。核心是 goto 一次、retake 后等题目真正渲染再点。**区分**：若 `prep:NONE` 且完全无分数（静默不提交，非旧反馈），是页面停驻结果页，改用 `quiz-read --retake` 先进答题态再作答（见 page-mechanics 16.6）；两种 prep:NONE 成因不同、处理不同。
@@ -237,7 +238,7 @@ python3 <skill>/scripts/gca.py entitlement
 
 | 诊断 | 判断 | 下一步 |
 |---|---|---|
-| `balance>0` | 有点数 | 可直接进 Lab：点"开始实验"→ 用面板临时凭据在无痕上下文操作 → 逐项点"检查我的进度"。无痕上下文用同一 CDP 浏览器的 `Target.createBrowserContext`，不另起实例 |
+| `balance>0` | 有点数 | 可直接进 Lab：按 Phase 4 Step 6 全流程执行（`lab_helper.py start` 读临时凭据 → 独立干净 Chrome 实例登录 → 隔离 gcloud → 执行 → `check` 到 100/100 → `end` → 回读）。**用独立 profile 的 Chrome 实例**，不共用主浏览器的个人 Google 会话 |
 | `balance=null`（未取到 chip / 未登录） | 登录态失效或页面未渲染 | 回 Phase 0 确认登录态，重开订阅页再诊断 |
 | `balance=0` + GEAR 未加入 | 免费点数没开通 | 走 Step 3b 官方链路入会 |
 | `balance=0` + 观测到"已加入但资料 Private" | 异常态（Public 本应是入会前置） | 用 `entitlement` 复核 `developer_profile.profilePublic` 与徽章；Public 必须在入会**之前**设好（Step 3a → Step 3b），不要想着入会后再补设 |
@@ -270,6 +271,42 @@ python3 <skill>/scripts/gca.py entitlement
 - **考试券 vs 续证互斥**：PCK 考试券明确不能用于续证（续证走 Partner Recertification Program，失效前申请 100% 折扣）。考试券是"完成培训后"才发且有有效期，所以用户"先不考、留进度以后拿券"要保留的是**尚未报名的 PCK 路径**（报名即开始 10 周倒计时），不要提前刷完拿券再拖着作废。完整规则与时效提醒见 `references/page-mechanics.md` 第 15 节。
 - **查账号证书/续证状态**：`gca.py recert`（只读，见脚本速查）。它会列出到期日、是否进入续证窗口、90 天内到期、续证路径。
 - 用户决定是否考证/用哪个通道由用户拍板；本技能只做只读诊断与导航，不代报名、不代考、不填伙伴后台资料。
+
+**Step 6 Lab 执行全流程（模板；实测样本：GSP1040 Lakehouse: Qwik Start 100/100，2026-12-21——单样本，不代表所有 Lab）**
+
+> ⚠️ **Lab 类型很多，不能一概而论**。本步只固定「平台侧通用动作」：开始 → 读凭据 → 登录 → 隔离授权 → **按该 Lab 自己的说明执行任务** → 检查 → 结束 → 回读。第 4 步的任务实现**逐 Lab 不同**：可能是纯控制台点选、Cloud Shell 脚本、gcloud/bq/gsutil、Terraform、K8s、REST API、多产品串联或需下载工作文件。开始前先读本 Lab 说明与步骤目录（`lab_helper.py info` 输出 / `labcontentitems` / 实验指南文本），再决定用命令行还是控制台；下文 GSP1040 的 `bq/gcloud` 命令与按钮数量只是**该 Lab 的样本**，不可照搬。平台侧选择器（`ql-button.title-card`、`ql-copyable-input`、`js-show-run-step-button` 等）也只在 GSP1040 上验证过，换 Lab 先用 `info` 重新读现场，发现 DOM 不符即停下告知用户，不硬套。
+
+前提：`entitlement` 有余额且用户已授权消耗点数（1 点/个）。🛑 STOP：开始前先确认这两点，未授权只诊断不点「开始实验」。实验计时不可暂停；页面 `chips` 标注的时长是平台参考值（GSP1040 标「20 分钟」，而 `labtimer.totalDurationSeconds` 实测 2700s=45 分钟，排期以 `labtimer` 为准）。GSP1040 从 gcloud 授权到 100/100 用时约 4 分钟，其他 Lab 视任务复杂度可能远超此值。**全程只操作实验项目，绝不用个人账号/项目执行实验命令。**
+
+1. **开始并读凭据**（主浏览器停在已登录 skills.google 的页面）：
+   ```bash
+   python3 <skill>/scripts/lab_helper.py start "<lab_url>" --port 9333
+   ```
+   点 `ql-lab-header` 内 `ql-button.title-card`（文本「开始/开始实验/Start」）；若弹确认框（实测文案「确认结束所有现有实验并开始此实验」）脚本点确认。凭据在 `ql-copyable-input`，依次为 邮箱（`student-01-xxxx@qwiklabs.net`）/ 密码（12 位）/ 项目 ID（`qwiklabs-gcp-xxxx`）。
+   - **坑**：点击开始后的前 20–40 秒 `labcontrolbutton/labtimer` 仍为 `running:false`（供应中），不能据此判失败；以凭据出现为准（实测约 40 秒）。
+2. **独立 Chrome 登录临时账号**（干净 profile，如端口 9999，无既有 Google 会话）：
+   ```bash
+   LAB_PASSWORD='<密码>' python3 <skill>/scripts/lab_login.py --port 9999 --email <邮箱> --project <项目ID>
+   ```
+   密码走环境变量 `LAB_PASSWORD`（避免出现在命令行与 shell 历史里）；`--password` 仅作调试兜底，不写进脚本/笔记。
+   - 成功路径：邮箱 → 下一步 → 密码 → 下一步 →「欢迎使用新账号」条款页点「我了解」→ 控制台可进（脚本返回 `ok:true / console_ok:true`）。
+   - **坑**：点完「我了解」后地址栏会停在 `accounts.google.com/v3/signin/unknownerror`（实测），**不等于登录失败**（会话已建立）；以导航控制台 URL 复核为准。
+   - 若进入 `challenge/iap`「验证身份 / Verify it's you」要手机验证 → 脚本返回 `blocked_verification`：🛑 **这是环境问题**（当前浏览器环境/IP/会话被 Google 判定为可疑），不是 Lab 本身或操作步骤错误，继续重试不会变好。**立即停下**，向用户报告现象（走到哪一步、落到哪个页面、已核对过的环境条件）并给出建议：① 暂停该 Lab，改为处理别的 Lab（可换一个临时账号验证是否为环境问题）；② 由用户确认是否结束并重开实验（消耗点数）；③ 用户自行换网络/浏览器完成验证后再继续。**等用户确认后再行动**；不连续换出口节点/时区/无痕模式反复试，也不借用他人账号绕过。
+3. **隔离授权本机 gcloud**（不碰默认配置）：
+   ```bash
+   python3 <skill>/scripts/lab_gcloud_auth.py --port 9999 --project <项目ID> --email <邮箱>
+   ```
+   本质：`CLOUDSDK_CONFIG=/tmp/gcloud_student gcloud auth login --no-launch-browser --brief` + 命名管道持住 stdin（否则 gcloud 读 EOF 立即退出）；OAuth URL 投到已登录的 9999 标签页 → 选临时账号 → 同意 → authcode 页取码 → 写回管道。后续命令统一 `export CLOUDSDK_CONFIG=/tmp/gcloud_student; export P=<项目ID>`。
+4. **执行任务**：以该 Lab 说明为准（详见本节开头的「类型差异」提示）。说明里的界面步骤通常可用等价 CLI 完成并同样通过检查，但**必须先确认该 Lab 允许/支持这样做**（部分 Lab 依赖控制台生成的产物或明确要求界面操作，此时用控制台）。以下两条是 GSP1040 这一类 BigQuery/BigLake 实验的实测经验，属样本而非通则：
+   - `bq mk --connection` 的连接 ID 用**位置参数**：`bq mk --connection --connection_type=CLOUD_RESOURCE --project_id=$P --location=US my-connection`；加 `--connection_id` 会生成 UUID（需 `bq rm` 重建）。
+   - 连接服务账号用 `bq show --connection --format=json $P.US.my-connection` 取 `cloudResource.serviceAccountId`；`gcloud projects add-iam-policy-binding` 加 `--condition=None`。
+5. **检查进度**：`python3 <skill>/scripts/lab_helper.py check "<lab_url>" --port 9333`
+   逐个点 `ql-button.js-show-run-step-button`（文本「检查我的进度」，GSP1040 共 10 个，部分在折叠区不可见但 JS 可点），每次等 3–5 秒读 `.js-lab-assessment-total-score`，直到 `100/100`。实测点完前 5 个按钮即到 100/100；未满分按反馈补资源后再点。
+6. **结束实验**：`python3 <skill>/scripts/lab_helper.py end "<lab_url>" --port 9333`
+   JS 找 `ql-button`（文本「结束实验」）点击 → 点 `#js-are-you-sure-button` 确认；`ok:true` 需同时满足 `end_click=END_CLICKED`、`confirm!=NOSURE`、`running_after=false`、`creds_after=0`（实测四项均成立）。该按钮在 shadow DOM 且几何位置为负（实测 x≈-100017，离屏），坐标点击不可靠，用 JS 点击即可（实测生效）。
+7. **回读课程状态**：`python3 <skill>/scripts/gca.py read-acts "<课程URL>" --port 9333`，确认该 lab 活动 `complete:true` 后再更新总账（实测课程 1157：49/58 → 50/58）。🔴 CHECKPOINT：`check` 到 100/100 + 已 `end` + `read-acts` 为 `complete:true`，三条都成立才向用户报完成。
+
+边界：不伪造进度；临时账号/密码只通过当轮环境变量与标准输出传递，不写入技能或笔记；`lab_gcloud_auth.py` 的 gcloud 凭证落在隔离目录（默认 `/tmp/gcloud_student`），实验结束并回读完成后 `rm -rf /tmp/gcloud_student` 清理；不把实验命令跑在个人项目上；实验结束后资源由平台回收。
 
 ### Phase 5 — Google Skillshop 正式 Credential 考试（本人账号 + 明确知情授权）
 
@@ -339,9 +376,18 @@ print(gca.evj(c, 'document.body.innerText', ''))
 | retake 后读到"上次残留答案"（选项已 selected）导致反复不过 | `quiz-read --retake` 的内置 retake 慢网络下未生效，读到旧答卷 | 显式轮询等 `ql-button.retake-button` 出现再点、等 radio 全部 `disabled` 消失且未选中才算新题态；`quiz_solve.py read` 已实现 |
 | 得分没过 | 答案选错/漏选 | 读 `result` 的 Correct/Incorrect 反馈修正；可无限 Retake；**2-3 轮不过就搁置回头再攻** |
 | 提交后只有 "Passing score: X%"、无 "Your score"，判为没过（**假顽固**） | **结果页渲染慢（约 4 秒）**，脚本固定等 3 秒就读，误判未过（686272 曾因此被冤枉搁置 4 轮，实则答案一直对，最终 100%） | 提交后**每秒轮询一次、最多 10 次**等 retake-button 或 "Congratulations"/"Your score" 出现再判定；作答前先 CLEAR 残留选中、VERIFY 连续 3 轮 `fixedCount=0` 再 Submit。详见 page-mechanics 第 18 节 |
-| html_bundle 类内容包访问后不标记完成 | 纯 goto 访问不触发完成，需真实阅读停留（机制未完全摸清） | 属内容浏览型边界，不必死磕；文档 `documents/*` 则 goto 访问即自动完成 |
-| 课程进度卡在 80-90% | 剩 Lab/Quiz 跳过部分 | 如实告知：Lab 无法代做；Quiz 可用 Phase 3b 补过 |
-| 纯 Lab 课 0% | 无视频可标记，需真实完成 Lab | 平台机制；先查是否有实验点数/令牌，无则停下询问，不要反复空转 |
+| html_bundle 访问后不标记完成 | 纯 goto / 点 Next 都不触发；需在 `ql-iframe` 指向的 cloud-training iframe 内把最大滚动容器滚到底（实测 36 个全部补完） | `complete_bundles.py "<课程URL>"`；个别首次无 iframe（时序）重访一次；`documents/*` 仍为 goto 即完成 |
+| 课程进度卡在 80-90% | 剩 Lab/Quiz 跳过部分 | 如实告知：Quiz 可用 Phase 3b 补过；Lab 需真实耗时完成，经授权按 Phase 4 Step 6 执行 |
+| 纯 Lab 课 0% | 无视频可标记，需真实完成 Lab | 平台机制；先查是否有实验点数/令牌与用户授权，再按 Phase 4 Step 6 执行；无点数则停下询问，不空转 |
+| 点了开始实验，`labcontrolbutton` 仍 `running:false` | 环境供应中（实测前 20–40 秒该属性不更新） | 不据此判失败；轮询 `ql-copyable-input`，凭据出现（约 40 秒）再继续；用 `lab_helper.py start` |
+| 临时账号输完密码进入「验证身份 / Verify it's you」要手机验证 | **环境问题**：当前浏览器环境/IP/会话被 Google 判定可疑（非 Lab 故障、非操作错误） | 🛑 停下报告用户并给建议（改做别的 Lab / 确认是否结束重开 / 用户自行换网络或完成验证），等确认后再动；不换节点、时区、无痕模式反复试 |
+| 某 Lab 的「检查我的进度」或按钮、凭据区结构与 GSP1040 不一致 | Lab 类型不同、页面版本不同（GSP1040 只是单样本） | 先 `lab_helper.py info` 读现场；按该 Lab 说明执行；结构确实不同则停下告知用户，不硬套脚本 |
+| 点完「我了解」后地址栏变 `accounts.google.com/v3/signin/unknownerror` | 条款页提交后的跳转，会话实际已建立 | 直接导航控制台 URL 复核；`lab_login.py` 会自动复核 |
+| `gcloud auth login --no-launch-browser` 立刻退出/日志为空 | stdin 读到 EOF | 用 `lab_gcloud_auth.py`（命名管道 O_RDWR 持住 stdin）；或 `mkfifo` + 后台 `sleep 600 > fifo` 重定向 |
+| `bq mk --connection` 建出 UUID 连接而非 my-connection | 用了 `--connection_id` | `bq rm --connection` 后用位置参数重建：`... --location=US my-connection` |
+| `lab_helper.py check` 点完仍 80/100 | 有步骤资源未建成/属性不符 | 按检查反馈补做对应任务，再重跑 `check` |
+| 结束实验按钮点不到 | 按钮在 shadow DOM、几何位置为负（离屏） | 用 `lab_helper.py end`（JS 点「结束实验」+ `#js-are-you-sure-button`） |
+| 中文 Quiz 未开始页 `quiz-read` 读到 0 题 | 旧逻辑只认英文 Start quiz（已修：识别 `a.start-button`/「开始测验」） | 重试；仍为 0 时看 `body_head` 判断登录态 |
 | 点"开始实验"弹出"本实验费用 X 个点数 / 请输入实验令牌" | 账号无可用实验点数或订阅 | 先 `entitlement` 诊断；无点数按 Phase 4 走 GEAR 入会；绝不擅自购买，也不伪造完成 |
 | 订阅页填 GEAR 表单后回到原页、点数仍 0，响应体有 `invalid_grant: Bad Request` | skills.google 后端 OAuth 令牌失效，重登/重连都修不了 | 别死磕订阅页；改走 `developers.google.com/program/gear` 官方链路（Phase 4 Step 3b） |
 | GEAR 官方表单报"请从列表中选择城市/城镇" | 城市字段直接赋值，未走地点建议 | 真实键盘输入触发 Google 地点建议并点选，`place_id` 才会填上 |
@@ -381,6 +427,10 @@ print(gca.evj(c, 'document.body.innerText', ''))
 16. ❌ 把受 Lab 限制而 `isLocked` 的 badge/survey 说成脚本坏了、或想办法绕过领取。✅ 如实说明是平台机制，Lab 完成才会解锁。
 17. ❌ 自主选课时挑到 `Quiz=0` 的纯 Lab 课白费功夫。✅ 先 `read-acts` 分类计数，按"Quiz 多、Lab 少、未完成多"排序。
 18. ❌ 只完成局部就宣布"结束/搞定/拿下了"（考试过≠证书到手、单 Quiz 过≠全课完成），等用户追问才发现漏项。✅ 按 L2.5：先建 L0/L1/L2 总账，宣告前强制 DoD 终局核验（回读权威字段 + 列剩余项），L0 未全 ✅ 只能报"X/Y，剩余…"。
+19. ❌ 临时账号触发手机验证后连续换出口节点/时区/无痕模式死磕，或不告知用户就自行重开实验消耗点数。✅ 手机验证说明**环境有问题**：立即停下，向用户报告现象并给建议（改做别的 Lab / 重开实验 / 用户自验或换网络），等用户确认后再行动。
+20. ❌ 把实验临时邮箱/密码写进脚本、笔记或技能文件、把明文密码留在命令行/历史里、或用个人 Google 账号/项目跑实验命令。✅ 密码优先走 `LAB_PASSWORD` 环境变量（`--password` 仅调试兜底）；命令只指向 `qwiklabs-gcp-*` 实验项目（脚本层已强制校验）；实验结束后 `rm -rf /tmp/gcloud_student`。
+21. ❌ 实验没到 100/100、或没回读课程活动 `complete:true` 就宣布完成；或做完不结束实验占着资源。✅ `check` 到 100/100 → `end` 结束 → `read-acts` 复核并更新总账。
+22. ❌ 把 GSP1040 的 `bq/gcloud` 命令、按钮数量、页面结构当成所有 Lab 的通用做法。✅ Lab 类型很多：平台侧「开始→登录→检查→结束→回读」通用，**任务实现逐 Lab 不同**，先读该 Lab 说明与 `info` 现场再动手；不符就停下告知。
 
 ---
 
@@ -403,14 +453,21 @@ print(gca.evj(c, 'document.body.innerText', ''))
 <skill>/scripts/quiz_solve.py <url> solve @answers.json # 【推荐】稳健作答：复用当前答题态→只点内部input(focus+input.click)→读回checked验证→提交
 <skill>/scripts/submit_survey.py <survey_url>            # 提交课程满意度调查（全选正面项）
 <skill>/scripts/complete_videos.py <template_id>     # 单课模板批量标记视频"已完成"
+<skill>/scripts/complete_bundles.py "<课程URL>"  # 批量完成 html_bundle：在 cloud-training iframe 内滚到底
+<skill>/scripts/lab_helper.py info <lab_url>    # 只读：Lab 标题/时长/控制与计时/得分/检查按钮数/凭据
+<skill>/scripts/lab_helper.py start <lab_url>   # 点开始实验并轮询凭据（邮箱/密码/项目）
+<skill>/scripts/lab_helper.py check <lab_url>   # 逐个点"检查我的进度"到 100/100
+<skill>/scripts/lab_helper.py end <lab_url>     # 结束实验（「结束实验」→ #js-are-you-sure-button）
+<skill>/scripts/lab_login.py --port 9999 --email <临时邮箱> --project <项目ID>   # 干净 Chrome 登录临时账号并复核控制台（密码走 LAB_PASSWORD 环境变量）
+<skill>/scripts/lab_gcloud_auth.py --port 9999 --project <项目ID> --email <临时邮箱>  # 隔离配置授权 gcloud（不碰默认配置）
 <skill>/scripts/scan_courses.py [path_id ...]        # 批量扫描课程构成，挑零Lab有Quiz的课（自主选课用）
 <skill>/scripts/dump_path.py <path_id>               # 转储路径内各子课活动清单，找顶层看不到的Quiz
 <skill>/scripts/gca.py advance <url> [steps] [--skip-course id,id] # 最快模式推进；纯Lab课按ID导航前排除
 ```
-所有子命令均支持 `--port N`（或全局设环境变量 `GCA_PORT=N`）；独立脚本（complete_videos / scan_courses / dump_path / quiz_answer_* / submit_survey）也都读 `GCA_PORT` 或接受 `--port`。`complete_videos.py` 用于 `course_templates` 单课（`advance` 对单课视频效率低），路径模式仍用 `advance`。
+除 `browser-detect`（纯只读探测）外，各子命令均支持 `--port N`（或全局设环境变量 `GCA_PORT=N`）；独立脚本（complete_videos / complete_bundles / lab_* / scan_courses / dump_path / quiz_answer_* / submit_survey）也都读 `GCA_PORT` 或接受 `--port`。`complete_videos.py` 用于 `course_templates` 单课（`advance` 对单课视频效率低），路径模式仍用 `advance`。`lab_helper.py / lab_login.py / lab_gcloud_auth.py` 对应 Phase 4 Step 6 的 Lab 全流程。
 
 ## 参考资料
 
-- `references/page-mechanics.md`：页面 DOM 选择器、登录态复制细节、多选作答坑、GCP 答题经验、Lab/GEAR/点数机制、单课推进与选课、反馈迭代收敛法、本轮战绩、伙伴专属认证资源与选课调研。Quiz 作答前必读第 6 节及 Phase 3b 的"反馈迭代收敛法"；做 Lab/领点数前必读第 9、10 节；单课/自主选课读第 11 节；答错题纠参见第 12 节；战报参考第 13 节；代理商认证与选课读第 14 节；续证规则、考试券策略、真实证书状态与时效性核查读第 15 节；Skillshop 正式 Credential 考试（Phase 5）必读第 19 节。
+- `references/page-mechanics.md`：页面 DOM 选择器、登录态复制细节、多选作答坑、GCP 答题经验、Lab/GEAR/点数机制、单课推进与选课、反馈迭代收敛法、本轮战绩、伙伴专属认证资源与选课调研。Quiz 作答前必读第 6 节及 Phase 3b 的"反馈迭代收敛法"；做 Lab/领点数前必读第 9、10 节；单课/自主选课读第 11 节；答错题纠参见第 12 节；战报参考第 13 节；代理商认证与选课读第 14 节；续证规则、考试券策略、真实证书状态与时效性核查读第 15 节；Skillshop 正式 Credential 考试（Phase 5）必读第 19 节；做 Lab（Phase 4 Step 6）必读第 20 节；html_bundle 完成机制见 17.4。
 
 依赖：`gca.py` 的批量逻辑复用 `browser-automation-cdp` 技能的 `cdp.py`（路径 `~/.workbuddy/skills/browser-automation-cdp/scripts`），该技能须已安装。浏览器入口不绑定：由 `browser-detect` 自动探测并优先复用现有 CDP 端口或当前会话的浏览器 MCP，只有都不可用才走 `browser-start-info` 自建 profile。

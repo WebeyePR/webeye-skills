@@ -123,7 +123,7 @@ Quiz 是标准 GCP 基础知识题，Agent 用领域知识作答。拿不准时�
 - `gca.py` 默认端口不可达时会自动复用其他已开放且带目标标签的 CDP 端口并打印提示；确需接管无目标标签的端口时设 `GCA_ALLOW_ANY_CDP=1`（谨慎，先确认不是无关浏览器）。
 - 批量 Quiz 依赖递归 Shadow DOM JS + 多轮点击，优先 gca.py/CDP；MCP 只有具备 `evaluate` 能力时才适合直接跑相同逻辑。
 
-## 9. Lab 实测机制与阻塞点（2026-11-18）
+## 9. Lab 页面机制（2026-11-18 初测；2026-12-21 已打通全流程，以第 20 节为准）
 
 - 路径 11 活动 10-12 是纯 Lab 课程，各自活动清单如下（均无视频/Quiz）：
   - `course_templates/648`：4 个 Lab（613022-613025）+ 技能徽章 + 调查问卷。
@@ -132,10 +132,11 @@ Quiz 是标准 GCP 基础知识题，Agent 用领域知识作答。拿不准时�
   - 合计至少 15 个 Lab；活动 2-9 残留进度也主要卡在其内部 Lab。
 - Lab 页面机制：标题含 GSP 编号（如 GSP007）；有 `QL-BUTTON` 文案"开始"；点击后若账号无可用实验点数，会弹出模态框："本实验费用 1 个点数 / 购买点数 / 请输入实验令牌 / 使用令牌启动"。
 - 官方说明（2026-11-18 联网核实）：Lab 是**真实云环境**、计时不可暂停；必须用实验提供的临时凭据登录；推荐无痕窗口，避免与个人账号冲突导致额外扣费；完成后点"检查我的进度"（Check my progress）由平台校验资源状态。
-- 因此 Lab 不能像视频那样"标记完成"，也不能用脚本伪造请求改进度。合法路径只有：有可用点数/令牌 → 启动 → 在无痕上下文用临时账号真实操作 → 点检查进度。
+- 因此 Lab 不能像视频那样"标记完成"，也不能用脚本伪造请求改进度。合法路径只有：有可用点数/令牌 → 启动 → 用临时账号真实操作 → 点检查进度（2026-12-21 修订：用独立干净 Chrome 实例，不用主浏览器无痕上下文，见下条与第 20 节）。
 - 未找到能"自动完成"Lab 的现成工具；搜索到的开源项目只有目录抓取器（qwiklabs-catalog-scraper）和完成记录追踪器，均不代替真实实验。
 - 实测阻塞：当前登录态点"开始"后弹出点数/令牌模态框，**未擅自购买点数**。需要用户提供实验令牌或明确授权购买后才能继续。
-- 若后续获得授权：可在同一 CDP 浏览器用 `Target.createBrowserContext` 建无痕上下文（不另启浏览器实例），用面板里的临时账号登录，按手册执行 Cloud Shell/控制台操作，逐项点"检查我的进度"验证。
+- 若后续获得授权：（2026-12-21 实测修订）不要用主浏览器的无痕上下文——主浏览器带个人 Google 会话，登临时账号会弹账号选择器/易混用身份；改用**独立 profile 的干净 Chrome 实例**（如端口 9999）登录临时账号，再用本机隔离 gcloud 执行，逐项点"检查我的进度"验证。
+- **2026-12-21 更新**：平台侧流程已实测跑通（独立干净 Chrome 实例 + 本机隔离 gcloud + `lab_helper.py/lab_login.py/lab_gcloud_auth.py`），首个 100/100 案例 GSP1040。这是**一个 Lab 的样本**：流程可作模板复用，任务实现与页面细节逐 Lab 不同（见第 20 节开头的范围声明、登录风控处理与踩坑）。
 
 ## 10. 免费 Starter 点数领取的隐藏前置（2026-11-18）
 
@@ -291,14 +292,14 @@ Quiz 是标准 GCP 基础知识题，Agent 用领域知识作答。拿不准时�
 ### 17.4 文档/视频/html_bundle 的完成机制差异（实测）
 - `documents/*`：goto 访问即自动标记完成（1203 的 5 个、1960 的 15 个、1683 的 20 个均如此）。
 - `video/*`：需点 `ql-button[href*=complete_button]`（用 `complete_videos.py`）。
-- `html_bundles/*`：纯 goto 访问**不**标记完成，Previous/Next 点 Next 也不标记；机制未摸清，属内容浏览型边界，不必死磕。
+- `html_bundles/*`：2026-11-18 时误判为"纯 goto 不标记完成、机制未摸清"。**2026-12-21 实测机制**：课程页内 `ql-iframe` 加载 `storage.googleapis.com/cloud-training/...` iframe，在该 iframe 里把最长滚动容器逐段滚到底（直到 `scrollTop+clientHeight >= scrollHeight-3` 连续两次成立），平台即标记该 html_bundle 完成；脚本 `complete_bundles.py`，路径 85 实测 36 个全部补完（个别首次 `NO_IFRAME` 为加载时序，最终复查均为 complete）。
 - `course_surveys/0`：`submit_survey.py` 全选正面项提交，done=true。
 - **批量收尾顺序**： Quiz 作答 → complete_videos → 遍历 documents goto → submit_survey → read-acts 复查到 100%。
 
 ### 17.5 本轮战果（2026-11-18 下午，isComplete/quiz-list 为准）
 - **零 Lab 有 Quiz 课攻坚**：本轮新完成 10 门中的 9 门 **100%**：
   - 100%：1081 Healthcare(2Q+12视频+survey)、1203(1Q+5文档)、1830(1Q+5文档)、1586(1Q+1文档)、1682(1Q+2文档)、1069(3Q+4视频+1文档)、1960 TPU(1Q+15文档+survey)、1683 Finance(4Q+20文档+survey)、536 Intro GenAI(4Q+9视频+1文档+survey)。
-  - 1832 Build Agent Skills：43%（8 个 html_bundle 未标记，见 17.4 边界）。
+  - 1832 Build Agent Skills：43%（8 个 html_bundle 未标记；机制与解法见 17.4 与 `complete_bundles.py`）。
   - ~~顽固搁置：686272 Model Armor Quiz~~ → **后于第 18 节攻克（100% 通过），此结论已作废**。
 - **权威判定**：`quiz-list` 路径未过数——4883=0（TPU 路径全清）、4676=6（剩 1120/1401 有 Lab 课）、4525=16（后降为 15，见 18 节）、4683=8。剩余均为**有 Lab 的课**（跳过 Lab 进度停在 ~90%）或纯 Lab 课。
 - **教训**：一个 Quiz 反复不过，先怀疑"点选机制 bug"（checkedCount 异常）而非答案判断；host.click 偏移是本轮最大隐藏杀手，修复后 645356 一次通过。
@@ -422,3 +423,152 @@ Quiz 是标准 GCP 基础知识题，Agent 用领域知识作答。拿不准时�
 - **证书发放**：全部 completed 后，路径页顶部出现"通过：<日期> / 到期日期：<日期> / 查看奖励 / <姓名>于<时间>完成"。点"查看奖励"按钮（class `enrollmentmessage__action`）弹窗显示证书：名称、完成人、**完成ID**、到期日、**打印**按钮（可打印/存 PDF）。本例证书到期 2028-11-18（有效期 2 年），完成ID 490178961。
 - **教训**：Skillshop Credential 的正确完成标准 = Assessment 通过 **且** 全路径 activity completed **且** 拿到"查看奖励"证书；三步缺一不可。回报用户时要给证书信息，别只报考试分数。
 - **元教训（通用机制见 SKILL.md L2.5）**：本场景"考试过≠任务完成"是**局部当整体**的典型——L0 应是"证书到手"而非"通过考试"；宣告完成前按 L2.5 做终局核验，未拿证书弹窗只能报"X/Y + 剩余"。此原则适用于所有课程/证书任务。
+
+## 20. Lab 全流程实战：GSP1040 Lakehouse: Qwik Start（2026-12-21，100/100）
+
+> **范围声明**：本节来自**单个 Lab 的一次完整实测**，只证明「平台侧通用流程」（开始 → 读凭据 → 登录临时账号 → 隔离 gcloud 授权 → 按说明执行 → 检查进度 → 结束 → 回读）走得通，以及该 Lab 的页面结构与命令细节。**Lab 类型很多，不能一概而论**：纯控制台点选、Cloud Shell、Terraform、K8s、REST API、多产品串联、需下载工作文件等形态都可能出现，任务步骤、按钮数量、检查点数量、凭据面板结构都可能不同。换 Lab 时把本节当流程模板 + 排错参考，执行前先用 `lab_helper.py info` 读该 Lab 现场并按其说明操作。
+
+### 20.1 战绩与范围
+
+- 课程 1157（Google Cloud 数据工程简介，路径 85）活动 584439（**GSP1040 Lakehouse: Qwik Start**）：从 0 到 **100/100**，课程进度 49/58 → **50/58**，活动 `complete:true`；随后已结束实验释放资源。
+- 同窗口路径 85 学习部分收尾：381 项完成 293；46 个 Quiz 全部完成（未完成 0）；剩余 67 个 Lab（课程 1157 占 6 个）、12 个随 Lab 解锁的 badge、9 个平台锁定问卷。
+- 成本与耗时：1 个实验点数/个；计时不可暂停。`labtimer.totalDurationSeconds`：584423=5400s、GSP1040=2700s（45 分钟）；而 GSP1040 的 `chips` 只标「20 分钟」——**时长排期以 `labtimer` 为准，chips 仅为平台展示值**。打通后的首个案例（GSP1040）从 gcloud 授权完成到 100/100 约 4 分钟（14:47:38 → 14:51:34），其余 Lab 随任务复杂度变化。
+- ⚠️ 证据口径：本节标「实测」的均来自当轮工具输出；涉及归因的标「推断」，未做对照实验不下定论。
+
+### 20.2 Lab 页 DOM 与状态语义（实测）
+
+- 容器 `ql-lab-header` 属性：`labtitle`（标题）、`chips`（JSON 数组：["免费","20 分钟","入门级","…","ID：GSP1040"]；**展示值，不等于真实计时**）、`labcontrolbutton`（JSON：disabled/pending/running）、`labtimer`（JSON：ticking/secondsRemaining/totalDurationSeconds；真实计时 2700s）、`provisioning`、`labdetails`、`labcontentitems`（步骤目录 JSON）。
+- 状态语义（对照观测值）：
+  - 未开始：`control={disabled:false,pending:false,running:false}`、`timer.ticking=false, secondsRemaining=totalDurationSeconds`。
+  - 运行中（584423 运行 15 分钟后）：`running:true, ticking:true, secondsRemaining:4473/5400`。
+  - **供应期陷阱**：584439 点击开始后 20 秒内 `control`/`timer` 仍显示 `running:false, ticking:false`（与未开始相同），约 40 秒后 `ql-copyable-input` 才出现凭据。→ **判定是否就绪以凭据出现为准，不看属性**。
+  - 结束后：`running:false`，计时回到 `secondsRemaining=totalDurationSeconds`，凭据从页面消失。
+- 开始按钮：`ql-lab-header`（shadow DOM）里的 `ql-button.title-card`，文本随语言为「开始 / 开始实验 / Start」。JS `b.click()` 即可触发（实测成功）；若已有别的实验在跑，页面会出现「确认结束所有现有实验并开始此实验」确认框，需再点确认。
+- 凭据：面板里是 `ql-copyable-input`（内部镜像 `input#input.ql-code-typography`），按顺序为 **邮箱 → 密码 → 项目 ID**，形如 `student-01-xxxxxxxxxxxx@qwiklabs.net` / 12 位字母数字 / `qwiklabs-gcp-01-xxxxxxxxxxxx`。**不要把真实凭据写进任何文件**。
+- 检查按钮：`ql-button.js-show-run-step-button`（文本「检查我的进度」），GSP1040 共 10 个，其中多个在折叠区 `vis:false` 但 JS `click()` 可用。
+- 总分：`.js-lab-assessment-total-score`；实测取值：未开始 `—/100`、开始时 `0/100`、中途 `80/100`、满 `100/100`。单击后的反馈弹层会出现「得分：20/100」等文案。
+- 结束实验：`ql-button`（文本「结束实验」）在 shadow DOM 中且几何位置为负（实测 x≈-100017，离屏）；JS `click()` 后再点 `#js-are-you-sure-button` 即可结束（实测 END_CLICKED → SURE_CLICKED → running:false）。**坐标点击不可靠**（553,216 点的是标题卡「结束」而非结束实验）。
+
+### 20.3 临时账号登录 Google（实测）
+
+前置：用一个**干净 profile 的独立 Chrome 实例**（无既有 Google 会话）。用日常带个人会话的实例打开控制台会先弹账号选择器，容易混用身份。
+
+流程（`scripts/lab_login.py`；密码用 `LAB_PASSWORD` 环境变量传入，脚本校验 `@qwiklabs.net` 邮箱与 `qwiklabs-gcp-*` 项目前缀）：`accounts.google.com/signin` → 在 `input#identifierId` 用 `Input.insertText` 整段输入邮箱 → 点「下一步/Next」→ `challenge/pwd` 页 `input[type=password]` 输入密码 → 点「下一步/Next」。之后分三种走向：
+
+1. **条款页（新账号正常路径）**：`…/speedbump/workspacetermsofservice`，正文「欢迎使用您的新账号：student-01-…@qwiklabs.net」，按钮列表含「我了解」。点「我了解」后 URL 落到 `accounts.google.com/v3/signin/unknownerror`（实测），但**会话已建立**——直接导航 `console.cloud.google.com/home/dashboard?project=<项目>` 可进入（正文出现 Cloud Hub / Cloud overview）。
+2. **手机验证（环境问题）**：`…/challenge/iap` 或 `challenge/selection`，正文「验证身份 / 为了保障您的账号安全，Google 希望确认是您本人在尝试登录 / Verify it's you」。该临时账号在此实例无法继续。
+   - **判读**：出现手机验证说明**当前登录环境有问题**（浏览器环境/IP/会话被 Google 判定为可疑），不是 Lab 故障，也不是密码或操作错误——继续在这条路上重试不会变好。
+   - 584423 的旧账号 `student-01-b85e…` 实测：换美国出口节点（Oregon / New Jersey 等）、同步浏览器时区（America/Los_Angeles、America/New_York）、改用可信 Input 鼠标键盘事件后仍要求手机验证，并出现「Google 无法验证此账号归您所有（rejected）」。**推断**（仅供用户判断参考，非定论）：拦截标记可能在账号/会话侧。同一套环境换新实验的新账号 `student-01-9a0d…` 直接通过——但这也只说明环境与该账号组合可用，不能据此得出「换个账号一定能过」的通用结论。
+   - **处理（🛑 STOP）**：立即停下，向用户报告现象（走到哪一步、落到哪个页面、环境条件如何）并给出建议：① 暂停该 Lab、改做别的 Lab；② 由用户决定是否结束并重开实验（消耗点数）；③ 用户自行换网络/浏览器完成验证后再继续。等用户确认后再行动，不连续换节点/时区/无痕模式反复试。
+3. 其它同意页：出现「继续/允许/Allow/Continue/我接受」时逐个点掉即可。
+
+### 20.4 本机 gcloud 隔离授权（实测）
+
+目标：不动用户默认 gcloud 配置，只给实验临时账号建一份独立授权。
+
+```bash
+# 1) 起登录进程（lab_gcloud_auth.py 内部用命名管道 O_RDWR 持住 stdin）
+CLOUDSDK_CONFIG=/tmp/gcloud_student gcloud auth login --no-launch-browser --brief
+# 2) 阻塞点：若 stdin 读到 EOF，gcloud 无输出直接退出。手工方式：mkfifo + 后台 sleep 600 > fifo 重定向
+# 3) 从输出抓 https://accounts.google.com/o/oauth2/auth?... 在已登录临时账号的 Chrome 标签页打开
+# 4) 账号选择器点该临时账号（li/div 文本含邮箱）→ 同意授权 → 落到 sdk.cloud.google.com/authcode.html
+# 5) 页面文本里提取授权码（形如 4/0Ab...，长度 40+）→ 写回管道 → 登录完成
+CLOUDSDK_CONFIG=/tmp/gcloud_student gcloud auth list --format="value(account)"   # 应为 student-01-…@qwiklabs.net
+CLOUDSDK_CONFIG=/tmp/gcloud_student gcloud config set project <项目ID>
+```
+
+后续所有命令统一 `export CLOUDSDK_CONFIG=/tmp/gcloud_student; export P=<项目ID>`；实测 `gcloud projects describe $P`、`gsutil ls gs://$P` 均正常。注意 `connect_page()` 需要**完整 target id**（短 id 会报找不到 target）。
+
+### 20.5 GSP1040 六个任务：命令行等价实现（实测 100/100）
+
+GSP1040 这一个 Lab 的实测做法：实验说明的界面步骤全部用 `bq`/`gcloud`/`gsutil` 等价完成，平台检查同样通过。**该方法仅在 GSP1040 验证过；其它 Lab 是否允许纯 CLI 等价、检查项是否只看资源状态，需按该 Lab 说明与实测判断，不可默认套用。** 先按实验说明的 JSON 块保存两个 schema（列名/类型/模式照抄）：
+
+```bash
+# customer_schema.json（13 列）
+cat > /tmp/customer_schema.json <<'JSON'
+[{"name":"customer_id","type":"INTEGER","mode":"REQUIRED"},
+ {"name":"first_name","type":"STRING","mode":"REQUIRED"},
+ {"name":"last_name","type":"STRING","mode":"REQUIRED"},
+ {"name":"company","type":"STRING","mode":"NULLABLE"},
+ {"name":"address","type":"STRING","mode":"NULLABLE"},
+ {"name":"city","type":"STRING","mode":"NULLABLE"},
+ {"name":"state","type":"STRING","mode":"NULLABLE"},
+ {"name":"country","type":"STRING","mode":"NULLABLE"},
+ {"name":"postal_code","type":"STRING","mode":"NULLABLE"},
+ {"name":"phone","type":"STRING","mode":"NULLABLE"},
+ {"name":"fax","type":"STRING","mode":"NULLABLE"},
+ {"name":"email","type":"STRING","mode":"REQUIRED"},
+ {"name":"support_rep_id","type":"INTEGER","mode":"NULLABLE"}]
+JSON
+# invoice_schema.json（9 列）
+cat > /tmp/invoice_schema.json <<'JSON'
+[{"name":"invoice_id","type":"INTEGER","mode":"REQUIRED"},
+ {"name":"customer_id","type":"INTEGER","mode":"REQUIRED"},
+ {"name":"invoice_date","type":"TIMESTAMP","mode":"REQUIRED"},
+ {"name":"billing_address","type":"STRING","mode":"NULLABLE"},
+ {"name":"billing_city","type":"STRING","mode":"NULLABLE"},
+ {"name":"billing_state","type":"STRING","mode":"NULLABLE"},
+ {"name":"billing_country","type":"STRING","mode":"NULLABLE"},
+ {"name":"billing_postal_code","type":"STRING","mode":"NULLABLE"},
+ {"name":"total","type":"NUMERIC","mode":"REQUIRED"}]
+JSON
+
+export CLOUDSDK_CONFIG=/tmp/gcloud_student; P=<项目ID>; LOC=US
+
+# 1) BigQuery Cloud Resource 连接（连接 ID 用位置参数！）
+bq mk --connection --connection_type=CLOUD_RESOURCE --project_id=$P --location=$LOC my-connection
+#   ✗ 反例：加 --connection_id=my-connection 会建出 UUID 连接（实测 7a30ef42-…），需 bq rm --connection 后重建
+SA=$(bq show --connection --format=json $P.$LOC.my-connection | python3 -c "import sys,json;print(json.load(sys.stdin)['cloudResource']['serviceAccountId'])")
+
+# 2) 给连接服务账号授 Storage Object Viewer
+gcloud projects add-iam-policy-binding $P --member="serviceAccount:$SA" --role="roles/storage.objectViewer" --condition=None --quiet
+
+# 3) 建数据集 + BigLake 表（外部表定义带 connectionId）
+bq mk --dataset --location=$LOC --project_id=$P demo_dataset
+bq mkdef --autodetect --connection_id=$P.$LOC.my-connection --source_format=CSV "gs://$P/customer.csv" > /tmp/customer_def.json
+bq mk --table --external_table_definition=/tmp/customer_def.json --schema=/tmp/customer_schema.json demo_dataset.biglake_table
+bq query --use_legacy_sql=false "SELECT * FROM \`$P.demo_dataset.biglake_table\` LIMIT 3"   # 能查即通
+
+# 4) 政策标记：先找 taxonomy 与 biglake-policy
+gcloud data-catalog taxonomies list --location=$LOC --project=$P --format="value(name,displayName)"
+gcloud data-catalog taxonomies policy-tags list --location=$LOC --taxonomy=<TAXONOMY_ID> --project=$P --format="value(name,displayName)"
+#   TAG=<上一步输出的 policyTag 完整 name，形如 projects/<P>/locations/us/taxonomies/<id>/policyTags/<id>>
+TAG=<POLICY_TAG_RESOURCE> python3 - <<'PY'
+import json, os, sys
+tag = os.environ['TAG']; sch = json.load(open('/tmp/customer_schema.json'))
+for c in sch:
+    if c['name'] in ('address', 'postal_code', 'phone'):
+        c['policyTags'] = {'names': [tag]}
+json.dump(sch, open('/tmp/customer_schema_tagged.json', 'w'), indent=1)
+PY
+bq update demo_dataset.biglake_table /tmp/customer_schema_tagged.json
+
+# 5) 普通外部表 → 升级为 Lakehouse 表（更新 external table definition 带上 connectionId）
+bq mkdef --autodetect --source_format=CSV "gs://$P/invoice.csv" > /tmp/invoice_def_noconn.json
+bq mk --table --external_table_definition=/tmp/invoice_def_noconn.json --schema=/tmp/invoice_schema.json demo_dataset.external_table
+bq mkdef --autodetect --connection_id=$P.$LOC.my-connection --source_format=CSV "gs://$P/invoice.csv" > /tmp/tabledef.json
+bq show --schema --format=prettyjson demo_dataset.external_table > /tmp/schema_inv
+bq update --external_table_definition=/tmp/tabledef.json --schema=/tmp/schema_inv demo_dataset.external_table
+#   回读验证：externalDataConfiguration.connectionId == <P>.us.my-connection
+```
+
+### 20.6 检查进度 → 结束 → 回读
+
+- `check`：逐个 `click()` 第 i 个 `js-show-run-step-button`，每次等 3–5 秒读总分。实测 0→20/100（第 0 个后），继续点到第 4 个（从 80/100）→ 100/100。按钮数与任务步骤不是一一对应（GSP1040 共 10 个按钮 / 6 个任务），按顺序逐个点完最稳。
+- 未满 100 时看检查反馈文案（「得分：X/100」+ 原因），补建对应资源后重跑 `check`。
+- `end`：见 20.2；结束后 `read-acts` 复查课程活动（584439 `complete:true`）。
+- 实测完成后：课程 1157 活动列表 584423/584431/584439/584446/584453/584457/584466 七个 Lab 中，仅 584439 为 True。
+
+### 20.7 同期顺手修掉的两个 Quiz 语言问题（2026-12-21）
+
+1. **中文未开始页读到 0 题（已修并验证机制）**：partner 平台中文 locale 的未开始 Quiz 页按钮是 `<a class="start-button button button--positive">开始测验</a>`，正文没有英文 `Start quiz`；旧 `gca.py quiz-read` 只按英文文案判 `not_started`，导致 `--retake` 永远不点开始、返回 `question_count:0`（584424 实测）。修复：`status` 判定加入 `开始测验` 文本与 `!!document.querySelector('a.start-button')`；并确认答题态页面不会残留 `a.start-button`（实测 count=0），不会误判。
+2. **中文结果页反馈为空（已扩展正则，待复验）**：中文 locale 提交后 `quiz-answer` 的 `result` 返回 `[]`（旧正则只认 Your score/Correct 等英文），`feedback_questions` 只有题干。已把 `得分/分数/通过/及格/正确/错误/答对/答错/恭喜/很遗憾/未通过` 加入结果匹配正则；本次提交后所有 Quiz 均已通过，未再遇失败结果页，**该扩展在下一次中文失败结果页出现时复验**。当前判定通过与否仍以 `read-acts`/`quiz-list` 的 `complete` 为准。
+
+### 20.8 边界与注意
+
+- 先 `entitlement` 确认点数与用户授权再开始；不擅自购买点数。
+- 实验只操作 `qwiklabs-gcp-*` 项目（`lab_login.py`/`lab_gcloud_auth.py` 已做前缀校验）；不把实验命令跑在个人账号/默认 gcloud 配置上（`CLOUDSDK_CONFIG` 隔离）。
+- 临时账号密码只通过 `LAB_PASSWORD` 环境变量/当轮标准输出传递，不落盘、不写入技能/笔记；`lab_gcloud_auth.py` 的 gcloud 凭证库与配置落在隔离目录（默认 `/tmp/gcloud_student`），实验结束并回读完成后 `rm -rf /tmp/gcloud_student` 清理（脚本成功后会自动删登录日志）。
+- 登录出现手机验证即视为**环境问题**：停下报告用户并给建议（换 Lab / 确认是否重开实验 / 用户自行换环境或完成验证），等用户确认再动；不做对抗性绕过（不伪造设备指纹、不买号、不借他人账号），不反复换节点死磕。
+- 本节所有选择器、按钮数量、命令均来自 GSP1040 单样本；换 Lab 先 `lab_helper.py info` 读现场，结构不符就停下告知用户，不硬套脚本。
+- 做完实验要 `end` 释放资源；未到 100/100 或未回读 `complete:true` 不得宣告完成。
