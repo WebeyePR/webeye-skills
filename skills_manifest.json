@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Webeye CSBU AI Skills 全局技能元数据注册表",
-  "generated_at": "2026-12-15 18:38:30",
+  "generated_at": "2026-12-21 18:08:02",
   "total_skills": 19,
   "skills": [
     {
@@ -389,14 +389,18 @@
       "alwaysActive": false,
       "status": "生产可用",
       "complexity": "中",
-      "reusability": "中",
+      "reusability": "高",
       "category": "未分类",
       "scripts": [
+        "scripts/lab_login.py",
         "scripts/submit_survey.py",
         "scripts/dump_path.py",
+        "scripts/lab_gcloud_auth.py",
         "scripts/gca.py",
         "scripts/complete_videos.py",
         "scripts/quiz_answer_paged.py",
+        "scripts/complete_bundles.py",
+        "scripts/lab_helper.py",
         "scripts/quiz_answer_inplace.py",
         "scripts/quiz_solve.py",
         "scripts/quiz_answer_stable.py",
@@ -409,8 +413,8 @@
       "has_env_example": false,
       "has_requirements": false,
       "has_package_json": false,
-      "total_files": 11,
-      "total_lines": 2244
+      "total_files": 15,
+      "total_lines": 3163
     },
     {
       "name": "google-partner-skills",
