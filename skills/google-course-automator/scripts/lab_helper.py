@@ -291,11 +291,19 @@ def cmd_end(args):
     c = gca.client(args.port)
     open_lab(c, args.url, wait=2.5)
     r = gca.ev(c, END_JS, 'ERR')
-    time.sleep(2.5)
 
-    # 兼容 partner.skills.google 的五星评分弹窗（存在则评 5 星并提交，不存在直接进确认框）
-    rated = None
-    rb = gca.evj(c, RATE_BOX_JS, None)
+    # 短轮询等待五星评分框或确认框渲染（避免慢网络下 2.5s 未渲染完就漏评）
+    rated, rb, s = None, None, 'NONE'
+    for _ in range(10):
+        time.sleep(0.5)
+        rb = gca.evj(c, RATE_BOX_JS, None)
+        if isinstance(rb, dict) and rb.get('w', 0) > 0:
+            break
+        s = gca.ev(c, SURE_JS, 'NONE')
+        if s and s != 'NOSURE':
+            break
+
+    # 兼容 partner.skills.google 的五星评分弹窗（存在则评 5 星并提交）
     if isinstance(rb, dict) and rb.get('w', 0) > 0:
         try:
             _mouse_click_xy(c, rb['x'] + rb['w'] - 6, rb['y'] + rb['h'] / 2)
@@ -310,8 +318,8 @@ def cmd_end(args):
             time.sleep(2.5)
         except Exception as e:
             rated = 'RATE_ERR:' + str(e)[:60]
+        s = gca.ev(c, SURE_JS, 'NONE')
 
-    s = gca.ev(c, SURE_JS, 'NONE')
     time.sleep(3.0)
     st = read_state(c)
     ctrl = (st.get('hdr') or {}).get('control') or {}
