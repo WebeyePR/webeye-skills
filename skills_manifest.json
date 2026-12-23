@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "Webeye CSBU AI Skills 全局技能元数据注册表",
-  "generated_at": "2026-12-21 18:10:35",
+  "generated_at": "2026-12-23 11:22:04",
   "total_skills": 20,
   "skills": [
     {
@@ -383,7 +383,7 @@
       "has_skill_md": true,
       "title": "Google Course Automator（GCA）",
       "description": "Google Skills 课程自动化助手。当用户发来 skills.google 课程/路径链接或课程名称（如 Associate Cloud Engineer、Cloud Digital Leader、某门课名），并要求\"过完/加速完成/自动做课/标记完成/刷题/考过 quiz/接管浏览器做课程\"时使用；也用于\"领免费点数/加入 GEAR/开通 Lab 权限/查点数余额/做 Lab\"等权益相关诉求。自动探测并复用当前可用的浏览器入口（已开放 CDP / Browser Use MCP / chrome-devtools MCP），没有才自建独立调试 profile：视频一键标记完成、Quiz 读题后由 Agent 作答争取通过、Lab/文档跳过、实时读取进度；并支持 GEAR 官方链路入会、点数/权益只读诊断。触发词：Google Skills、技能徽章、认证课程、过课、刷题、标记完成、自动考试、skills.google 链接、GEAR、免费点数、实验点数、领取点数、订阅、Skillshop、Credential 正式考试、skillshop.exceedlms.com 链接、结业考试。",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Webeye CSBU Team",
       "license": "MIT",
       "alwaysActive": false,
@@ -409,12 +409,14 @@
       "references": [
         "references/page-mechanics.md"
       ],
-      "tests": [],
+      "tests": [
+        "tests/test_gca_logic.py"
+      ],
       "has_env_example": false,
       "has_requirements": false,
       "has_package_json": false,
-      "total_files": 15,
-      "total_lines": 3163
+      "total_files": 16,
+      "total_lines": 3561
     },
     {
       "name": "google-partner-skills",
