@@ -1,5 +1,6 @@
 ---
 name: google-course-automator
+version: 1.1.0
 description: Google Skills 课程自动化助手。当用户发来 skills.google 课程/路径链接或课程名称（如 Associate Cloud Engineer、Cloud Digital Leader、某门课名），并要求"过完/加速完成/自动做课/标记完成/刷题/考过 quiz/接管浏览器做课程"时使用；也用于"领免费点数/加入 GEAR/开通 Lab 权限/查点数余额/做 Lab"等权益相关诉求。自动探测并复用当前可用的浏览器入口（已开放 CDP / Browser Use MCP / chrome-devtools MCP），没有才自建独立调试 profile：视频一键标记完成、Quiz 读题后由 Agent 作答争取通过、Lab/文档跳过、实时读取进度；并支持 GEAR 官方链路入会、点数/权益只读诊断。触发词：Google Skills、技能徽章、认证课程、过课、刷题、标记完成、自动考试、skills.google 链接、GEAR、免费点数、实验点数、领取点数、订阅、Skillshop、Credential 正式考试、skillshop.exceedlms.com 链接、结业考试。
 ---
 
@@ -470,4 +471,4 @@ print(gca.evj(c, 'document.body.innerText', ''))
 
 - `references/page-mechanics.md`：页面 DOM 选择器、登录态复制细节、多选作答坑、GCP 答题经验、Lab/GEAR/点数机制、单课推进与选课、反馈迭代收敛法、本轮战绩、伙伴专属认证资源与选课调研。Quiz 作答前必读第 6 节及 Phase 3b 的"反馈迭代收敛法"；做 Lab/领点数前必读第 9、10 节；单课/自主选课读第 11 节；答错题纠参见第 12 节；战报参考第 13 节；代理商认证与选课读第 14 节；续证规则、考试券策略、真实证书状态与时效性核查读第 15 节；Skillshop 正式 Credential 考试（Phase 5）必读第 19 节；做 Lab（Phase 4 Step 6）必读第 20 节；html_bundle 完成机制见 17.4。
 
-依赖：`gca.py` 的批量逻辑复用 `browser-automation-cdp` 技能的 `cdp.py`（路径 `~/.workbuddy/skills/browser-automation-cdp/scripts`），该技能须已安装。浏览器入口不绑定：由 `browser-detect` 自动探测并优先复用现有 CDP 端口或当前会话的浏览器 MCP，只有都不可用才走 `browser-start-info` 自建 profile。
+依赖：`gca.py` 的批量逻辑复用 `browser-automation-cdp` 技能的 `cdp.py`（默认 `~/.workbuddy/skills/browser-automation-cdp/scripts`，可通过环境变量 `CDP_SCRIPTS_DIR` 覆盖），该技能须已安装。`lab_helper.py start` 支持 `--redact-password` 避免明文密码回显至标准输出；`lab_helper.py end` 已兼容中英文 `End Lab`/`结束实验` 与五星评分弹窗。浏览器入口不绑定：由 `browser-detect` 自动探测并优先复用现有 CDP 端口或当前会话的浏览器 MCP，只有都不可用才走 `browser-start-info` 自建 profile。

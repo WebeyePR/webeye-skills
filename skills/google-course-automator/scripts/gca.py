@@ -12,15 +12,18 @@
   python3 gca.py --help
 """
 import sys, os, json, time, argparse, glob, re, urllib.request
+from urllib.parse import urlparse
 
-# 复用已安装的 browser-automation-cdp 技能提供的 CDP 客户端
-CDP_SCRIPTS = os.path.expanduser('~/.workbuddy/skills/browser-automation-cdp/scripts')
+# 复用已安装的 browser-automation-cdp 技能提供的 CDP 客户端（支持环境变量覆盖）
+CDP_SCRIPTS = os.environ.get('CDP_SCRIPTS_DIR') or os.path.expanduser(
+    '~/.workbuddy/skills/browser-automation-cdp/scripts'
+)
 if CDP_SCRIPTS not in sys.path:
     sys.path.insert(0, CDP_SCRIPTS)
 try:
     from cdp import CDPClient
 except ImportError:
-    print(json.dumps({'error': '找不到 cdp.py，请确认已安装 browser-automation-cdp 技能',
+    print(json.dumps({'error': '找不到 cdp.py，请确认已安装 browser-automation-cdp 技能或设置 CDP_SCRIPTS_DIR',
                       'expected': CDP_SCRIPTS}, ensure_ascii=False))
     sys.exit(2)
 
@@ -163,10 +166,39 @@ def evj(c, expr, default=None):
             return default
     return default
 
-def absurl(href):
+def resolve_origin(url, default=BASE):
+    """从输入 URL 提取 scheme://netloc，避免 partner.skills.google 被错拼到 www.skills.google。"""
+    try:
+        u = urlparse(url or '')
+        if u.scheme in ('http', 'https') and u.netloc:
+            return '{}://{}'.format(u.scheme, u.netloc)
+    except Exception:
+        pass
+    return default
+
+
+def absurl(href, base=BASE):
     if not href:
         return None
-    return href if href.startswith('http') else BASE + href
+    if href.startswith('http://') or href.startswith('https://'):
+        return href
+    origin = resolve_origin(base, BASE) if (base and base.startswith('http')) else BASE
+    return origin + (href if href.startswith('/') else '/' + href)
+
+
+def normalize_act_key(act):
+    """为活动生成稳定去重键：优先去掉查询参数的 href，缺失时回退 title。"""
+    href = (act or {}).get('href') or ''
+    if href:
+        try:
+            u = urlparse(href)
+            if u.path:
+                return u.path.rstrip('/')
+        except Exception:
+            pass
+        return href.split('?')[0].split('#')[0].rstrip('/')
+    return (act or {}).get('title') or ''
+
 
 def goto(c, url, wait=1.0):
     try:
@@ -175,16 +207,107 @@ def goto(c, url, wait=1.0):
         pass
     time.sleep(wait)
 
+
+# 公共 Quiz JS 常量：供 gca.py 与各 quiz_*.py 统一复用，避免多处复制导致修复不同步
+RETAKE_JS = r"""(function(){
+  let b=null;
+  function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.retake-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}
+  w(document,0);
+  if(!b)return 'NONE';
+  if(b.hasAttribute('disabled'))return 'DISABLED';
+  b.scrollIntoView({block:'center'});
+  b.click();
+  return 'RETAKE';
+})()"""
+
+START_JS = r"""(function(){
+  let b=document.querySelector('a.start-button');
+  if(!b)return 'NONE';
+  b.scrollIntoView({block:'center'});
+  b.click();
+  return 'START';
+})()"""
+
+SUBMIT_JS = r"""(function(){
+  let b=null;
+  function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.submit-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}
+  w(document,0);
+  if(!b)return 'NO';
+  if(b.hasAttribute('disabled'))return 'DISABLED';
+  b.scrollIntoView({block:'center'});
+  b.click();
+  return 'SUBMITTED';
+})()"""
+
+NEXT_JS = r"""(function(){
+  let b=null;
+  function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.next-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}
+  w(document,0);
+  if(!b)return 'NONE';
+  if(b.hasAttribute('disabled'))return 'DISABLED';
+  b.scrollIntoView({block:'center'});
+  b.click();
+  return 'NEXT';
+})()"""
+
+HAS_SUBMIT_JS = r"""(function(){
+  let b=null;
+  function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.submit-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}
+  w(document,0);
+  return b?'YES':'NO';
+})()"""
+
+RESULT_JS = r"""(function(){
+  let r=[];
+  function w(root,d){
+    if(d>18)return;
+    root.querySelectorAll('*').forEach(e=>{
+      if(e.children.length===0){
+        let t=(e.textContent||'').trim();
+        if(/Your score:|Passing score:|passed|Congrat|Unfortunately|Not passed|correct|incorrect|得分|分数|通过|及格|正确|错误|答对|答错|恭喜|很遗憾|未通过/i.test(t)&&t.length<160)r.push(t);
+      }
+      if(e.shadowRoot)w(e.shadowRoot,d+1);
+    });
+  }
+  w(document,0);
+  return JSON.stringify([...new Set(r)].slice(0,30));
+})()"""
+
+HAS_RESULT_READY_JS = r"""(function(){
+  let hasRetake=false;
+  function w(r,d){if(d>18||hasRetake)return;if(r.querySelector('ql-button.retake-button')){hasRetake=true;return;}r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}
+  w(document,0);
+  if(hasRetake)return true;
+  let t=document.body?(document.body.innerText||''):'';
+  return /Your score:|Congratulations|Unfortunately|Not passed|你的得分|您的得分|恭喜|很遗憾|未通过|已通过此测验/i.test(t);
+})()"""
+
+
+def poll_quiz_result(c, timeout=10.0, interval=1.0):
+    """提交后轮询等待结果页渲染（修复固定 sleep(3) 导致的“假未过”误判）。"""
+    deadline = time.time() + max(interval, timeout)
+    time.sleep(min(interval, 1.0))
+    while time.time() < deadline:
+        if ev(c, HAS_RESULT_READY_JS, False):
+            break
+        time.sleep(interval)
+    return evj(c, RESULT_JS, []) or []
+
 # 递归（含 Shadow DOM）收集题目元素，统一线性化
 # 输出 seq: S=题干(stem), O=选项(radio/checkbox)
 LIN_JS = r"""
 (function(){const clean=s=>(s||'').replace(/\s+/g,' ').trim();let seq=[];
+ function isOn(node){
+   const inner=node.shadowRoot&&node.shadowRoot.querySelector('input[type=checkbox],input[type=radio]');
+   if(inner&&typeof inner.checked==='boolean')return inner.checked===true;
+   return node.checked===true||node.getAttribute('aria-checked')==='true'||node.hasAttribute('checked');
+ }
  function lin(node,d){if(d>25||!node)return;const tag=node.tagName||'';
    if(tag==='QL-ITEM-STEM')seq.push({k:'S',t:clean(node.innerText||node.textContent)});
    else if(tag==='MD-RADIO'||tag==='MD-CHECKBOX')
      seq.push({k:'O',t:tag,
        l:clean(node.getAttribute('aria-label')||node.getAttribute('data-aria-label')),
-       on:node.checked===true||node.getAttribute('aria-checked')==='true'||node.hasAttribute('checked'),
+       on:isOn(node),
        dis:node.hasAttribute('disabled'),
        _el:node});
    if(node.shadowRoot)lin(node.shadowRoot,d+1);
@@ -199,6 +322,11 @@ LIN_JS = r"""
 CLICK_JS_TMPL = r"""
 (function(){const items=ITEMS;const clean=s=>(s||'').replace(/\s+/g,' ').trim();
  let seq=[];
+ function isOn(node){
+   const inner=node.shadowRoot&&node.shadowRoot.querySelector('input[type=checkbox],input[type=radio]');
+   if(inner&&typeof inner.checked==='boolean')return inner.checked===true;
+   return node.checked===true||node.getAttribute('aria-checked')==='true'||node.hasAttribute('checked');
+ }
  function lin(node,d){if(d>25||!node)return;const tag=node.tagName||'';
    if(tag==='QL-ITEM-STEM')seq.push({k:'S',t:clean(node.innerText||node.textContent)});
    else if(tag==='MD-RADIO'||tag==='MD-CHECKBOX')
@@ -216,18 +344,19 @@ CLICK_JS_TMPL = r"""
  let clicked=[],notfound=[];
  items.forEach((it,i)=>{
    // 优先按题干关键词匹配题目，兜底按顺序
-   let g=groups.find(gg=>it.kw && gg.stem.includes(it.kw)) || groups[i];
+   let g=groups.find(gg=>it.kw && gg.stem.includes(clean(it.kw).toLowerCase())) || groups[i];
    if(!g){notfound.push('Q'+i+':无此题');return;}
    it.opts.forEach(want=>{
-     const o=g.opts.find(oo=>oo.l===want || (it.fuzzy && oo.l.indexOf(want)>=0));
-     if(!o){notfound.push('Q'+i+':'+want.slice(0,30));return;}
-     const on=o.el.checked===true||o.el.getAttribute('aria-checked')==='true'||o.el.hasAttribute('checked');
-     if(!on){
+     const wc=clean(want);
+     const o=g.opts.find(oo=>oo.l===wc || (it.fuzzy && oo.l.indexOf(wc)>=0));
+     if(!o){notfound.push('Q'+i+':'+wc.slice(0,30));return;}
+     if(!isOn(o.el)){
        o.el.scrollIntoView({block:'center'});
-       // Material Web 组件的点击处理器在内部 <input> 上；点 host 对多选不起作用。
+       if(typeof o.el.focus==='function')o.el.focus();
+       // Material Web 组件的点击处理器在内部 <input> 上；只点内部 input，避免 host.click() 误触相邻项。
        const inner=o.el.shadowRoot&&o.el.shadowRoot.querySelector('input[type=checkbox],input[type=radio]');
        (inner||o.el).click();
-       clicked.push(want.slice(0,34));
+       clicked.push(wc.slice(0,34));
      }
    });
  });
@@ -535,6 +664,7 @@ def cmd_read_acts(args):
 
 def cmd_quiz_list(args):
     """扫描某路径下所有课程，列出未完成的 Quiz（供批量作答）。"""
+    origin = resolve_origin(args.url)
     c = client(getattr(args, "port", DEFAULT_PORT))
     goto(c, args.url, wait=3.0)
     raw_acts = evj(c, READ_ACTS_JS, [])
@@ -555,7 +685,7 @@ def cmd_quiz_list(args):
             entries.append((key, h))
     quizzes = []
     for key, href in entries:
-        goto(c, absurl(href), wait=2.2)
+        goto(c, absurl(href, origin), wait=2.2)
         qs = evj(c, r"""(function(){const e=document.querySelector('ql-contents-menu');if(!e)return [];
           const m=JSON.parse(e.getAttribute('modules')||'[]');
           const a=m.flatMap(x=>(x.steps||[]).flatMap(s=>(s.activities||[])));
@@ -575,12 +705,9 @@ def cmd_quiz_read(args):
     """
     c = client(getattr(args, "port", DEFAULT_PORT))
     goto(c, args.url, wait=3.0)
-    RETAKE = r"""(function(){let b=null;function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.retake-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);if(b){b.click();return 'RETAKE';}return 'NONE';})()"""
-    START = r"""(function(){let b=document.querySelector('a.start-button');if(b){b.click();return 'START';}return 'NONE';})()"""
     body = ev(c, "document.body?document.body.innerText.slice(0,1200):''", '') or ''
     score = None
-    import re as _re
-    m = _re.search(r'(?:Your score:|得分)[:：]?\s*(\d+)', body)
+    m = re.search(r'(?:Your score:|得分)[:：]?\s*(\d+)', body)
     if m:
         score = int(m.group(1))
     status = 'answering'
@@ -594,10 +721,10 @@ def cmd_quiz_read(args):
         status = 'not_started'
     prep = 'NONE'
     if args.retake and status in ('result_page', 'not_started'):
-        prep = ev(c, RETAKE, 'NONE')
+        prep = ev(c, RETAKE_JS, 'NONE')
         if prep == 'NONE':
-            prep = ev(c, START, 'NONE')
-        if prep != 'NONE':
+            prep = ev(c, START_JS, 'NONE')
+        if prep in ('RETAKE', 'START'):
             status = 'answering'
             score = None
     # 关键：轮询等待题目渲染（网络卡顿时题干可能晚 3-8 秒才出现）
@@ -625,13 +752,11 @@ def cmd_quiz_answer(args):
     answers = json.loads(args.answers)
     c = client(getattr(args, "port", DEFAULT_PORT))
     goto(c, args.url, wait=2.5)
-    # 结果页先 Retake
-    RETAKE = r"""(function(){let b=null;function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.retake-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);if(b){b.click();return 'RETAKE';}return 'NONE';})()"""
-    START = r"""(function(){let b=document.querySelector('a.start-button');if(b){b.click();return 'START';}return 'NONE';})()"""
-    r = ev(c, RETAKE, 'NONE')
+    # 结果页先 Retake（复用公共 JS 常量）
+    r = ev(c, RETAKE_JS, 'NONE')
     if r == 'NONE':
-        r = ev(c, START, 'NONE')
-    if r != 'NONE':
+        r = ev(c, START_JS, 'NONE')
+    if r in ('RETAKE', 'START'):
         time.sleep(2)
     # 轮询等待题目渲染完成再作答
     for _ in range(12):
@@ -648,12 +773,10 @@ def cmd_quiz_answer(args):
         time.sleep(0.8)
     # 最后一轮点击后再给前端一次稳定窗口，再提交
     time.sleep(1.0)
-    # 提交（Submit 在 Shadow DOM，不是 Next）
-    SUBMIT = r"""(function(){let b=null;function w(r,d){if(d>18||b)return;b=r.querySelector('ql-button.submit-button');if(b)return;r.querySelectorAll('*').forEach(e=>{if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);if(!b)return 'NO';b.scrollIntoView({block:'center'});b.click();return 'SUBMITTED';})()"""
-    sub = ev(c, SUBMIT, 'NO')
-    time.sleep(4)
-    RESULT = r"""(function(){let r=[];function w(root,d){if(d>18)return;root.querySelectorAll('*').forEach(e=>{if(e.children.length===0){let t=(e.textContent||'').trim();if(/Your score:|Passing score:|passed|Congrat|Unfortunately|Not passed|correct|incorrect|得分|分数|通过|及格|正确|错误|答对|答错|恭喜|很遗憾|未通过/i.test(t)&&t.length<160)r.push(t);}if(e.shadowRoot)w(e.shadowRoot,d+1)})}w(document,0);return JSON.stringify([...new Set(r)].slice(0,25));})()"""
-    result = evj(c, RESULT, [])
+    # 提交（Submit 在 Shadow DOM，不是 Next；复用含 disabled 检查的 SUBMIT_JS）
+    sub = ev(c, SUBMIT_JS, 'NO')
+    # 轮询等待结果页渲染完成（修复固定等待过短导致“假未过”）
+    result = poll_quiz_result(c, timeout=10.0, interval=1.0)
     seq = evj(c, LIN_JS, [])
     # 提取结果页每题的对错反馈（Correct:: / Incorrect::）
     feedback = []
@@ -708,10 +831,11 @@ def cmd_advance(args):
             print('[gca] 警告：无法解析的 --skip-course token: {}'.format(tok), file=sys.stderr)
     c = client(getattr(args, "port", DEFAULT_PORT))
     path_url = args.url
+    origin = resolve_origin(path_url)
     goto(c, path_url, wait=3.0)
     stats = {'video': 0, 'skip': 0, 'switch': 0, 'lab_course_skipped': 0}
     processed = set()
-    intro_visits, no_action = {}, 0
+    no_action = 0
     for i in range(1, args.steps + 1):
         st = evj(c, PROBE_JS)
         if not st:
@@ -725,18 +849,19 @@ def cmd_advance(args):
             continue
         if st['isPathPage']:
             acts = evj(c, READ_ACTS_JS, []) or []
-            cands = [a for a in acts if not a.get('complete') and (a.get('progress') or 0) < 50]
+            # 放宽到 progress < 100，避免 60%+ 但仍有未完成视频/文档的活动被遗漏
+            cands = [a for a in acts if not a.get('complete') and (a.get('progress') or 0) < 100]
             # 关键修复：在导航前排除已确认不做的纯 Lab 课
             if skip:
                 kept = [a for a in cands if not (_href_course_ids(a.get('href')) & skip)]
                 stats['lab_course_skipped'] += len(cands) - len(kept)
                 cands = kept
             cands.sort(key=lambda a: a.get('progress') or 0)
-            nxt = next((a for a in cands if a['title'] not in processed), None)
+            nxt = next((a for a in cands if normalize_act_key(a) not in processed), None)
             if not nxt:
                 print(json.dumps({'done': True, 'stats': stats, 'note': '无剩余新活动'}, ensure_ascii=False)); return
-            processed.add(nxt['title']); no_action = 0
-            goto(c, absurl(nxt['href']), wait=1.5)
+            processed.add(normalize_act_key(nxt)); no_action = 0
+            goto(c, absurl(nxt['href'], origin), wait=1.5)
             print('[{}] 进入活动: {}'.format(i, nxt['title'][:40]), flush=True)
             continue
         if st['hasComplete'] and st['completeDisabled'] is False:
@@ -750,7 +875,7 @@ def cmd_advance(args):
             continue
         if st['nextHref'] and not st['nextDisabled']:
             kind = 'LAB' if st['isLab'] else ('QUIZ' if st['isQuiz'] else 'SKIP')
-            goto(c, absurl(st['nextHref']), wait=1.0)
+            goto(c, absurl(st['nextHref'], origin), wait=1.0)
             stats['skip'] += 1; no_action = 0
             print('[{}] {} 跳过'.format(i, kind), flush=True)
             continue

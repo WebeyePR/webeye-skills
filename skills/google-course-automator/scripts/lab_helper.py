@@ -14,7 +14,7 @@
   - 不伪造请求、不改后台；只点页面自带按钮。
   - 产生的临时账号/密码只在本次输出里，不写任何文件；实验结束即失效。
 """
-import os, sys, json, time, argparse
+import os, sys, json, time, re, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gca
 
@@ -82,9 +82,18 @@ CHECK_JS = r"""
   var bs = document.querySelectorAll('ql-button.js-show-run-step-button');
   var b = bs[i];
   if(!b) return 'NOIDX';
+  if(typeof b.scrollIntoView === 'function') b.scrollIntoView({block:'center'});
   b.click();
   return 'CLICKED';
 })
+"""
+
+CHECK_MSG_JS = r"""
+(function(){
+  var t = (document.body ? document.body.innerText : '').replace(/\s+/g, ' ');
+  var hits = t.match(/Assessment Completed!|Score:\s*\d+\s*\/\s*100|Not quite|Try again|Check my progress\s*\d+\s*\/\s*\d+|Great work|Almost there|得分[:：]\s*\d+\s*\/\s*100|评估已完成|未通过|请重试/gi) || [];
+  return JSON.stringify(hits.slice(-6));
+})()
 """
 
 END_JS = r"""
@@ -92,9 +101,10 @@ END_JS = r"""
   function all(root, acc){ root.querySelectorAll('*').forEach(function(e){ acc.push(e); if(e.shadowRoot) all(e.shadowRoot, acc); }); return acc; }
   var els = all(document, []);
   var b = els.find(function(e){
-    return e.tagName === 'QL-BUTTON' &&
-      (((e.textContent || '').trim() === '结束实验') ||
-       (e.shadowRoot && (e.shadowRoot.textContent || '').trim() === '结束实验'));
+    if(e.tagName !== 'QL-BUTTON' && e.tagName !== 'MD-TEXT-BUTTON') return false;
+    var t = (e.textContent || '').trim();
+    var st = e.shadowRoot ? (e.shadowRoot.textContent || '').trim() : '';
+    return /^(结束实验|End Lab)$/i.test(t) || /^(结束实验|End Lab)$/i.test(st);
   });
   if(!b) return 'NOEND';
   b.click();
@@ -102,9 +112,29 @@ END_JS = r"""
 })()
 """
 
+RATE_BOX_JS = r"""
+(function(){
+  var e = document.querySelector('#lab-review-rateit .rateit-range');
+  if(!e) return null;
+  var r = e.getBoundingClientRect();
+  return r.width > 0 ? {x: r.x, y: r.y, w: r.width, h: r.height} : null;
+})()
+"""
+
+RATE_SUBMIT_JS = r"""
+(function(){
+  var b = document.querySelector('ql-button#submit');
+  if(!b) return 'NOSUBMIT';
+  if(b.hasAttribute('disabled')) return 'DISABLED';
+  var r = b.getBoundingClientRect();
+  if(r.width > 0) return JSON.stringify({x: r.x + r.width/2, y: r.y + r.height/2});
+  b.click();
+  return 'DOM_CLICKED';
+})()
+"""
+
 SURE_JS = r"""
 (function(){
-  function all(root, acc){ root.querySelectorAll('*').forEach(function(e){ acc.push(e); if(e.shadowRoot) all(e.shadowRoot, acc); }); return acc; }
   function all(root, acc){ root.querySelectorAll('*').forEach(function(e){ acc.push(e); if(e.shadowRoot) all(e.shadowRoot, acc); }); return acc; }
   function inDialog(e){
     var n = e;
@@ -125,7 +155,7 @@ SURE_JS = r"""
     var r = e.getBoundingClientRect();
     if(!(r.width > 0 && r.height > 0)) return false;
     var t = (e.textContent || '').trim();
-    return /^(确认|确定|是|OK|Yes)$/.test(t) && inDialog(e);
+    return /^(确认|确定|是|OK|Yes|End Lab|结束实验)$/i.test(t) && inDialog(e);
   });
   if(!b) return 'NOSURE';
   b.click();
@@ -142,7 +172,13 @@ def read_state(c):
         return {}
 
 
+_REGION_RE = re.compile(
+    r'^(?:us|europe|asia|australia|northamerica|southamerica|me|africa)-[a-z]+\d+(?:-[a-z])?$'
+)
+
+
 def parse_creds(vals):
+    """解析 Lab 凭据面板值：邮箱 / 密码 / 项目 ID，排除常见 GCP 区域名与纯数字干扰。"""
     out = {'email': None, 'password': None, 'project': None}
     for v in vals or []:
         v = str(v).strip()
@@ -154,10 +190,13 @@ def parse_creds(vals):
             out['project'] = v
     for v in vals or []:
         v = str(v).strip()
-        if v and v not in (out['email'], out['project']) and 6 <= len(v) <= 32 and v.replace('_', '').replace('-', '').isalnum():
-            if out['password'] is None and not v.isdigit():
-                out['password'] = v
-                break
+        if not v or v in (out['email'], out['project']):
+            continue
+        if v.isdigit() or _REGION_RE.match(v.lower()):
+            continue
+        if 6 <= len(v) <= 32 and v.replace('_', '').replace('-', '').isalnum():
+            out['password'] = v
+            break
     return out
 
 
@@ -209,10 +248,11 @@ def cmd_start(args):
     st = read_state(c)
     creds = parse_creds(st.get('creds'))
     ok = bool(creds.get('email') and creds.get('password') and creds.get('project'))
+    pwd_out = '***' if (getattr(args, 'redact_password', False) and creds.get('password')) else creds.get('password')
     print(json.dumps({'ok': ok, 'clicked': clicked, 'confirmed': confirmed,
                       'title': (st.get('hdr') or {}).get('title'),
                       'timer': (st.get('hdr') or {}).get('timer'),
-                      'email': creds.get('email'), 'password': creds.get('password'),
+                      'email': creds.get('email'), 'password': pwd_out,
                       'project': creds.get('project')}, ensure_ascii=False, indent=1))
     if not ok:
         sys.exit(1)
@@ -227,22 +267,50 @@ def cmd_check(args):
     if n == 0:
         print('NO_CHECK_BUTTONS：确认当前处于已开始的实验页（先 start）', file=sys.stderr)
         sys.exit(1)
+    last_msgs = []
     for i in range(min(n, args.max)):
         r = gca.ev(c, CHECK_JS + '({})'.format(i), 'ERR')
         time.sleep(args.wait)
         st = read_state(c)
         score = st.get('score') or ''
-        print('  [{}] {} -> {}'.format(i, r, score), flush=True)
+        last_msgs = gca.evj(c, CHECK_MSG_JS, []) or []
+        print('  [{}] {} -> {} {}'.format(i, r, score, ' | '.join(last_msgs[-2:])), flush=True)
         if score.strip() == '100/100':
             break
-    print(json.dumps({'score': st.get('score'), 'check_buttons': n}, ensure_ascii=False))
+    print(json.dumps({'score': st.get('score'), 'check_buttons': n, 'messages': last_msgs}, ensure_ascii=False))
+
+
+def _mouse_click_xy(c, x, y):
+    """通过 CDP Input.dispatchMouseEvent 真实点击坐标（用于五星评分滑块/shadow submit）。"""
+    c.send('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1})
+    time.sleep(0.05)
+    c.send('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': x, 'y': y, 'button': 'left', 'clickCount': 1})
 
 
 def cmd_end(args):
     c = gca.client(args.port)
     open_lab(c, args.url, wait=2.5)
     r = gca.ev(c, END_JS, 'ERR')
-    time.sleep(2.0)
+    time.sleep(2.5)
+
+    # 兼容 partner.skills.google 的五星评分弹窗（存在则评 5 星并提交，不存在直接进确认框）
+    rated = None
+    rb = gca.evj(c, RATE_BOX_JS, None)
+    if isinstance(rb, dict) and rb.get('w', 0) > 0:
+        try:
+            _mouse_click_xy(c, rb['x'] + rb['w'] - 6, rb['y'] + rb['h'] / 2)
+            time.sleep(0.7)
+            sub_res = gca.ev(c, RATE_SUBMIT_JS, 'NOSUBMIT')
+            if isinstance(sub_res, str) and sub_res.startswith('{'):
+                pt = json.loads(sub_res)
+                _mouse_click_xy(c, pt['x'], pt['y'])
+                rated = 'SUBMITTED_XY'
+            else:
+                rated = str(sub_res)
+            time.sleep(2.5)
+        except Exception as e:
+            rated = 'RATE_ERR:' + str(e)[:60]
+
     s = gca.ev(c, SURE_JS, 'NONE')
     time.sleep(3.0)
     st = read_state(c)
@@ -250,7 +318,8 @@ def cmd_end(args):
     running = bool(ctrl.get('running'))
     creds_left = len(st.get('creds') or [])
     done = (r == 'END_CLICKED') and (s != 'NOSURE') and (not running) and creds_left == 0
-    print(json.dumps({'ok': done, 'end_click': r, 'confirm': s, 'running_after': running,
+    print(json.dumps({'ok': done, 'end_click': r, 'rated': rated, 'confirm': s,
+                      'running_after': running,
                       'timer_after': (st.get('hdr') or {}).get('timer'),
                       'creds_after': creds_left},
                      ensure_ascii=False, indent=1))
@@ -268,6 +337,7 @@ def main():
         sp.add_argument('--port', type=int, default=gca.DEFAULT_PORT)
         if name == 'start':
             sp.add_argument('--timeout', type=int, default=120, help='等待凭据出现的秒数')
+            sp.add_argument('--redact-password', action='store_true', help='不在标准输出中回显临时密码')
         if name == 'check':
             sp.add_argument('--wait', type=float, default=3.5, help='每次点击后的等待秒数')
             sp.add_argument('--max', type=int, default=20)
